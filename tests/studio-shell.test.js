@@ -30,6 +30,15 @@ describe("progressive Flow Studio shell", () => {
             <aside class="flow-inspector"></aside>
           </div>
         </section>
+        <section class="view view-network">
+          <div class="network-lab" id="networkLab">
+            <button id="networkFocusButton" aria-pressed="false"></button>
+            <button id="networkPaletteToggle" aria-expanded="true" aria-pressed="true"></button>
+            <button id="networkInspectorToggle" aria-expanded="true" aria-pressed="true"></button>
+            <aside id="networkPalette"></aside>
+            <aside id="networkInspector"></aside>
+          </div>
+        </section>
       </main>
       <dialog id="studioHelpDialog"><button id="studioHelpClose"></button></dialog>`;
   });
@@ -39,6 +48,14 @@ describe("progressive Flow Studio shell", () => {
     const studio = document.querySelector(".flow-studio");
     expect(studio.dataset.studioExperience).toBe("guided");
     expect(studio.classList.contains("is-inspector-collapsed")).toBe(true);
+  });
+
+  it("opens editor views maximised by default while keeping navigation recoverable", () => {
+    initStudioShell();
+    expect(document.querySelector(".app-shell").classList.contains("is-workspace-maximised")).toBe(
+      true
+    );
+    expect(document.querySelector("#workspaceChromeRestore").hidden).toBe(false);
   });
 
   it("opens the inspector contextually when a guided user selects a node", () => {
@@ -114,5 +131,39 @@ describe("progressive Flow Studio shell", () => {
     expect(document.querySelector(".app-shell").classList.contains("is-workspace-maximised")).toBe(
       false
     );
+  });
+
+  it("toggles canvas focus for either editor with F and exits with Escape", () => {
+    initStudioShell();
+    document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "f", bubbles: true }));
+    expect(document.querySelector(".flow-studio").classList.contains("is-focus-mode")).toBe(true);
+
+    window.dispatchEvent(new CustomEvent("atlas:viewchange", { detail: { view: "network" } }));
+    document.dispatchEvent(new window.KeyboardEvent("keydown", { key: "f", bubbles: true }));
+    expect(document.querySelector("#networkLab").classList.contains("is-focus-mode")).toBe(true);
+    expect(document.querySelector("#networkFocusButton").getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector("#networkPaletteToggle").getAttribute("aria-expanded")).toBe(
+      "false"
+    );
+    expect(document.querySelector("#networkInspectorToggle").getAttribute("aria-expanded")).toBe(
+      "false"
+    );
+    expect(document.querySelector("#networkInspectorToggle").disabled).toBe(true);
+
+    const escape = new window.KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(escape);
+    expect(document.querySelector("#networkLab").classList.contains("is-focus-mode")).toBe(false);
+    expect(document.querySelector("#networkPaletteToggle").getAttribute("aria-expanded")).toBe(
+      "true"
+    );
+    expect(document.querySelector("#networkInspectorToggle").getAttribute("aria-expanded")).toBe(
+      "true"
+    );
+    expect(document.querySelector("#networkInspectorToggle").disabled).toBe(false);
+    expect(escape.defaultPrevented).toBe(true);
   });
 });

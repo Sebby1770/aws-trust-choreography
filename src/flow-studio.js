@@ -2492,6 +2492,7 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     if (!studioView?.classList.contains("is-active")) {
       return;
     }
+    if (event.defaultPrevented) return;
     const target = event.target;
     const typing =
       target instanceof HTMLInputElement ||

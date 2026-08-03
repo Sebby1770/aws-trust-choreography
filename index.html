@@ -52,6 +52,7 @@
     <link rel="stylesheet" href="studio-shell.css" />
     <link rel="stylesheet" href="network-lab.css" />
     <link rel="stylesheet" href="review-center.css" />
+    <link rel="stylesheet" href="workspace-spacious.css" />
   </head>
   <body>
     <a class="skip-link" href="#workspaceContentStart">Skip to workspace content</a>
@@ -745,61 +746,68 @@
               </button>
             </div>
             <div class="flow-toolbar" role="toolbar" aria-label="Flow editor tools">
-              <span class="flow-toolbar-label">Canvas</span>
-              <button
-                class="is-active"
-                type="button"
-                data-flow-mode="select"
-                title="Select and move nodes"
-              >
-                <span aria-hidden="true">&#8598;</span>Select
-              </button>
-              <button type="button" data-flow-mode="connect" title="Connect two nodes">
-                <span aria-hidden="true">&#8644;</span>Connect
-              </button>
-              <button
-                type="button"
-                data-flow-mode="pan"
-                title="Pan the canvas (H or hold Space)"
-                aria-keyshortcuts="H"
-              >
-                <span aria-hidden="true">&#9995;</span>Pan
-              </button>
-              <button
-                id="flowAutoLayoutButton"
-                type="button"
-                title="Automatically arrange the architecture"
-              >
-                <span aria-hidden="true">&#8285;</span>Auto layout
-              </button>
-              <button id="flowDeleteButton" type="button" title="Delete the selected node or path">
-                <span aria-hidden="true">&#215;</span>
-              </button>
-              <span class="toolbar-divider" aria-hidden="true"></span>
-              <button id="flowUndoButton" type="button" title="Undo">
-                <span aria-hidden="true">&#8630;</span>
-              </button>
-              <button id="flowRedoButton" type="button" title="Redo">
-                <span aria-hidden="true">&#8631;</span>
-              </button>
-              <button
-                id="flowInspectorToggle"
-                type="button"
-                aria-pressed="false"
-                aria-controls="flowInspector"
-                aria-expanded="true"
-                title="Hide or show architecture intelligence"
-              >
-                <span aria-hidden="true">◫</span>Insights
-              </button>
-              <button
-                id="flowFocusButton"
-                type="button"
-                aria-pressed="false"
-                title="Focus on the canvas"
-              >
-                <span aria-hidden="true">⛶</span>Focus
-              </button>
+              <div class="flow-toolbar-scroll">
+                <span class="flow-toolbar-label">Canvas</span>
+                <button
+                  class="is-active"
+                  type="button"
+                  data-flow-mode="select"
+                  title="Select and move nodes"
+                >
+                  <span aria-hidden="true">&#8598;</span>Select
+                </button>
+                <button type="button" data-flow-mode="connect" title="Connect two nodes">
+                  <span aria-hidden="true">&#8644;</span>Connect
+                </button>
+                <button
+                  type="button"
+                  data-flow-mode="pan"
+                  title="Pan the canvas (H or hold Space)"
+                  aria-keyshortcuts="H"
+                >
+                  <span aria-hidden="true">&#9995;</span>Pan
+                </button>
+                <button
+                  id="flowAutoLayoutButton"
+                  type="button"
+                  title="Automatically arrange the architecture"
+                >
+                  <span aria-hidden="true">&#8285;</span>Auto layout
+                </button>
+                <button
+                  id="flowDeleteButton"
+                  type="button"
+                  title="Delete the selected node or path"
+                >
+                  <span aria-hidden="true">&#215;</span>
+                </button>
+                <span class="toolbar-divider" aria-hidden="true"></span>
+                <button id="flowUndoButton" type="button" title="Undo">
+                  <span aria-hidden="true">&#8630;</span>
+                </button>
+                <button id="flowRedoButton" type="button" title="Redo">
+                  <span aria-hidden="true">&#8631;</span>
+                </button>
+                <button
+                  id="flowInspectorToggle"
+                  type="button"
+                  aria-pressed="false"
+                  aria-controls="flowInspector"
+                  aria-expanded="true"
+                  title="Hide or show architecture intelligence"
+                >
+                  <span aria-hidden="true">◫</span>Insights
+                </button>
+                <button
+                  id="flowFocusButton"
+                  type="button"
+                  aria-pressed="false"
+                  aria-keyshortcuts="F"
+                  title="Focus on the canvas (F)"
+                >
+                  <span aria-hidden="true">⛶</span>Focus canvas
+                </button>
+              </div>
               <details class="flow-export-menu">
                 <summary>Export <span aria-hidden="true">▾</span></summary>
                 <div class="flow-export-actions">
@@ -1309,47 +1317,62 @@
               <span><strong id="networkLinkCount">0</strong> links</span>
             </div>
             <div class="network-toolbar" role="toolbar" aria-label="Network editor tools">
-              <span class="network-toolbar-label">Canvas</span>
-              <button
-                class="is-active"
-                type="button"
-                data-network-mode="select"
-                aria-pressed="true"
-                title="Select and move devices"
-              >
-                <span aria-hidden="true">↖</span>Select
-              </button>
-              <button
-                type="button"
-                data-network-mode="connect"
-                aria-pressed="false"
-                title="Connect two devices"
-              >
-                <span aria-hidden="true">⇄</span>Connect
-              </button>
-              <button id="networkAutoLayoutButton" type="button" title="Arrange the topology">
-                <span aria-hidden="true">⁝</span>Auto layout
-              </button>
-              <button id="networkDeleteButton" type="button" title="Delete selected device or link">
-                <span aria-hidden="true">×</span>
-              </button>
-              <span class="toolbar-divider" aria-hidden="true"></span>
-              <button id="networkUndoButton" type="button" title="Undo">
-                <span aria-hidden="true">↶</span>
-              </button>
-              <button id="networkRedoButton" type="button" title="Redo">
-                <span aria-hidden="true">↷</span>
-              </button>
-              <button
-                id="networkInspectorToggle"
-                type="button"
-                aria-pressed="true"
-                aria-expanded="true"
-                aria-controls="networkInspector"
-                title="Toggle network intelligence"
-              >
-                <span aria-hidden="true">◫</span>Insights
-              </button>
+              <div class="network-toolbar-scroll">
+                <span class="network-toolbar-label">Canvas</span>
+                <button
+                  class="is-active"
+                  type="button"
+                  data-network-mode="select"
+                  aria-pressed="true"
+                  title="Select and move devices"
+                >
+                  <span aria-hidden="true">↖</span>Select
+                </button>
+                <button
+                  type="button"
+                  data-network-mode="connect"
+                  aria-pressed="false"
+                  title="Connect two devices"
+                >
+                  <span aria-hidden="true">⇄</span>Connect
+                </button>
+                <button id="networkAutoLayoutButton" type="button" title="Arrange the topology">
+                  <span aria-hidden="true">⁝</span>Auto layout
+                </button>
+                <button
+                  id="networkDeleteButton"
+                  type="button"
+                  title="Delete selected device or link"
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+                <span class="toolbar-divider" aria-hidden="true"></span>
+                <button id="networkUndoButton" type="button" title="Undo">
+                  <span aria-hidden="true">↶</span>
+                </button>
+                <button id="networkRedoButton" type="button" title="Redo">
+                  <span aria-hidden="true">↷</span>
+                </button>
+                <button
+                  id="networkInspectorToggle"
+                  type="button"
+                  aria-pressed="true"
+                  aria-expanded="true"
+                  aria-controls="networkInspector"
+                  title="Toggle network intelligence"
+                >
+                  <span aria-hidden="true">◫</span>Insights
+                </button>
+                <button
+                  id="networkFocusButton"
+                  type="button"
+                  aria-pressed="false"
+                  aria-keyshortcuts="F"
+                  title="Focus on the network canvas (F)"
+                >
+                  <span aria-hidden="true">⛶</span>Focus canvas
+                </button>
+              </div>
               <details class="network-export-menu">
                 <summary>File <span aria-hidden="true">▾</span></summary>
                 <div>
@@ -1390,6 +1413,7 @@
                   title="Hide device library"
                   aria-controls="networkPalette"
                   aria-expanded="true"
+                  aria-pressed="true"
                 >
                   ‹
                 </button>
@@ -1452,15 +1476,15 @@
             </aside>
 
             <section class="network-canvas-shell" aria-label="Network topology canvas">
-              <div class="network-guidance">
-                <span><i>1</i><strong>Add</strong> devices</span>
-                <span><i>2</i><strong>Connect</strong> the ports</span>
-                <span><i>3</i><strong>Configure</strong> IP and VLAN</span>
-                <span><i>4</i><strong>Send</strong> a test packet</span>
-              </div>
               <div class="network-canvas-titlebar">
                 <label for="networkArchitectureName">Topology</label>
                 <input id="networkArchitectureName" type="text" value="My network" maxlength="80" />
+                <div class="network-guidance" aria-label="Network building steps">
+                  <span><i>1</i><strong>Add</strong></span>
+                  <span><i>2</i><strong>Connect</strong></span>
+                  <span><i>3</i><strong>Configure</strong></span>
+                  <span><i>4</i><strong>Test</strong></span>
+                </div>
                 <span>Packet-tracer workflow · vendor-neutral</span>
                 <button
                   type="button"
@@ -1809,6 +1833,7 @@
       </div>
       <div class="studio-help-tips">
         <span><kbd>V / C / H</kbd> Select · Connect · Pan</span>
+        <span><kbd>F</kbd> Focus canvas</span>
         <span><kbd>Shift click</kbd> Multi-select</span>
         <span><kbd>⌘ D</kbd> Duplicate</span>
         <span><kbd>⌘ Z</kbd> Undo</span>

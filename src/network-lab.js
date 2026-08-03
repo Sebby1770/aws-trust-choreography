@@ -853,6 +853,7 @@ export function initNetworkLab() {
   function syncPaletteToggle(hidden) {
     if (!controls.paletteToggle) return;
     controls.paletteToggle.setAttribute("aria-expanded", String(!hidden));
+    controls.paletteToggle.setAttribute("aria-pressed", String(!hidden));
     controls.paletteToggle.setAttribute(
       "aria-label",
       hidden ? "Show device library" : "Hide device library"
@@ -1564,11 +1565,13 @@ export function initNetworkLab() {
   });
   listen(controls.sendPacketButton, "click", sendPacket);
   listen(controls.paletteToggle, "click", () => {
+    if (root.classList.contains("is-focus-mode")) return;
     const hidden = root.classList.toggle("network-palette-collapsed");
     syncPaletteToggle(hidden);
     window.requestAnimationFrame(renderConnections);
   });
   listen(controls.inspectorToggle, "click", () => {
+    if (root.classList.contains("is-focus-mode")) return;
     const hidden = root.classList.toggle("network-inspector-collapsed");
     controls.inspectorToggle.setAttribute("aria-expanded", String(!hidden));
     controls.inspectorToggle.setAttribute("aria-pressed", String(!hidden));
@@ -1584,6 +1587,7 @@ export function initNetworkLab() {
   listen(controls.resetButton, "click", () => loadTemplate("blank"));
   listen(document, "keydown", (event) => {
     if (!root.closest(".view")?.classList.contains("is-active")) return;
+    if (event.defaultPrevented) return;
     const tag = event.target?.tagName?.toLowerCase();
     if (["input", "textarea", "select"].includes(tag) || event.target?.isContentEditable) return;
     if (event.key === "Delete" || event.key === "Backspace") {
@@ -1605,11 +1609,9 @@ export function initNetworkLab() {
     }
   });
 
-  if (compactInspectorMedia.matches) {
-    root.classList.add("network-inspector-collapsed");
-    controls.inspectorToggle?.setAttribute("aria-expanded", "false");
-    controls.inspectorToggle?.setAttribute("aria-pressed", "false");
-  }
+  root.classList.add("network-inspector-collapsed");
+  controls.inspectorToggle?.setAttribute("aria-expanded", "false");
+  controls.inspectorToggle?.setAttribute("aria-pressed", "false");
   if (mobilePaletteMedia.matches) {
     root.classList.add("network-palette-collapsed");
     syncPaletteToggle(true);

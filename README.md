@@ -10,9 +10,9 @@ packet paths before production does it for you. Built with vanilla HTML, CSS, an
 ## What it does
 
 The app opens in a project-first **Explore** workspace, with dedicated **AWS Studio**, **Network
-Lab**, and **Review** workspaces. AWS Studio and Network Lab use the full available viewport under
-the compact navigation bar, so their canvases feel like focused diagramming applications instead
-of sections embedded in a long page.
+Lab**, and **Review** workspaces. AWS Studio and Network Lab open maximised by default with a small,
+always-available navigation restore control, so their canvases feel like focused diagramming
+applications instead of sections embedded in a long page.
 
 **Project Launchpad**
 
@@ -60,6 +60,9 @@ of sections embedded in a long page.
 - **Guided mode** is the beginner-friendly default. It keeps the Add → Connect → Analyze journey
   visible, starts with the inspector collapsed, and opens intelligence contextually when a node or
   path is selected.
+- **Canvas Focus (F)** temporarily removes both side panels, guidance, simulation controls, and the
+  status bar. The inspector is an overlay drawer, so opening it never squeezes or repositions the
+  diagram.
 - **Pro mode** reveals named sessions, detailed score controls, status tools, JSON import, local
   save, and JSON / SVG / Terraform / Mermaid exports. The selected experience persists locally.
 - **Import infrastructure as code** — paste (or drop) a Terraform `.tf` file or a CloudFormation
@@ -91,6 +94,8 @@ of sections embedded in a long page.
 - Live educational checks for addressing, redundancy, security, and core services.
 - Local autosave plus JSON import and export. On tablets and phones, the library and inspector
   become drawers while wide topologies scroll inside the canvas.
+- The intelligence drawer starts closed, and **Canvas Focus (F)** removes the device library,
+  packet controls, and status chrome when the topology needs the entire screen.
 
 **Experience**
 
@@ -98,14 +103,16 @@ of sections embedded in a long page.
   theme, refreshing Review, and copying or downloading the current design report.
 - **Portable review reports** — copy a plain-English Markdown summary or download Markdown and JSON
   versions of the current readiness evidence.
-- **Theming** — light / dark / follow-system, persisted across visits.
+- **Theming** — a warm paper-and-ink editor in light mode, a softer charcoal workspace in dark
+  mode, and a persisted light / dark / follow-system preference.
 - **Animated reveals** — a vanilla port of React Bits'
   [AnimatedContent](https://reactbits.dev/animations/animated-content): sections glide + fade into
   place on viewport entry (staggered, `prefers-reduced-motion`-aware, with a no-JS failsafe).
 - **Accessibility** — skip link, keyboard-operable nodes, visible focus rings, and full
   `prefers-reduced-motion` support (the SVG choreography freezes when motion is reduced).
-- **Editor shortcuts** — V / C / H switch tools, Command or Control+A/C/V/D manage selections,
-  arrows nudge, 0 fits the architecture, 1 resets the view, F2 renames, and Escape cancels.
+- **Editor shortcuts** — V / C / H switch tools, F toggles Canvas Focus, Command or
+  Control+A/C/V/D manage selections, arrows nudge, 0 fits the architecture, 1 resets the view, F2
+  renames, and Escape cancels.
 - Responsive page layouts for desktop, tablet, and mobile; wide diagrams intentionally scroll
   inside their canvases rather than forcing the whole page sideways.
 
@@ -181,6 +188,7 @@ src/
   icon-catalog.js      lazy loader for the icon catalog chunk
 studio-shell.css       full-viewport AWS editor shell and responsive drawers
 network-lab.css        Network Lab visual system and responsive canvas
+workspace-spacious.css shared warm editor palette and canvas-first layout overrides
 review-center.css      Review Center visual system and responsive report layout
 assets/ai-icons/       custom AI / LLM node SVGs
 tests/                 Vitest unit and jsdom interaction suites

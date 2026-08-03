@@ -38,6 +38,12 @@ export function initStudioShell() {
     document.querySelector("#flowInspectorToggleCompact"),
   ].filter(Boolean);
   const focusButton = document.querySelector("#flowFocusButton");
+  const networkLab = document.querySelector("#networkLab");
+  const networkFocusButton = document.querySelector("#networkFocusButton");
+  const networkPalette = document.querySelector("#networkPalette");
+  const networkPaletteToggle = document.querySelector("#networkPaletteToggle");
+  const networkInspector = document.querySelector("#networkInspector");
+  const networkInspectorToggle = document.querySelector("#networkInspectorToggle");
   const experienceButtons = [...document.querySelectorAll("button[data-studio-experience]")];
   const helpButton = document.querySelector("#flowHelpButton");
   const helpDialog = document.querySelector("#studioHelpDialog");
@@ -53,7 +59,8 @@ export function initStudioShell() {
     inspectorCollapsed: true,
   };
   let activeView = shell?.dataset.activeView || "home";
-  let workspaceMaximised = Boolean(preferences.workspaceMaximised);
+  let workspacePreferenceSet = preferences.workspaceChromePreferenceSet === true;
+  let workspaceMaximised = workspacePreferenceSet ? Boolean(preferences.workspaceMaximised) : true;
 
   function refreshLayout() {
     window.requestAnimationFrame(() => window.AWSFlowStudio?.refreshLayout?.());
@@ -64,6 +71,7 @@ export function initStudioShell() {
       experience: studio.dataset.studioExperience,
       inspectorCollapsed: studio.classList.contains("is-inspector-collapsed"),
       workspaceMaximised,
+      workspaceChromePreferenceSet: workspacePreferenceSet,
     });
   }
 
@@ -94,6 +102,7 @@ export function initStudioShell() {
 
   function setWorkspaceMaximised(maximised, { save = true, focus = null } = {}) {
     workspaceMaximised = Boolean(maximised);
+    if (save) workspacePreferenceSet = true;
     if (save) persist();
     syncWorkspaceChrome({ focus });
   }
@@ -155,6 +164,27 @@ export function initStudioShell() {
     refreshLayout();
   }
 
+  function setNetworkFocusMode(active) {
+    const focusWasInHiddenPanel =
+      active &&
+      (networkPalette?.contains(document.activeElement) ||
+        networkInspector?.contains(document.activeElement));
+    networkLab?.classList.toggle("is-focus-mode", active);
+    networkFocusButton?.setAttribute("aria-pressed", String(active));
+    const paletteCollapsed = networkLab?.classList.contains("network-palette-collapsed");
+    const inspectorCollapsed = networkLab?.classList.contains("network-inspector-collapsed");
+    networkPaletteToggle?.setAttribute("aria-expanded", String(!active && !paletteCollapsed));
+    networkPaletteToggle?.setAttribute("aria-pressed", String(!active && !paletteCollapsed));
+    networkInspectorToggle?.setAttribute("aria-expanded", String(!active && !inspectorCollapsed));
+    networkInspectorToggle?.setAttribute("aria-pressed", String(!active && !inspectorCollapsed));
+    [networkPaletteToggle, networkInspectorToggle].filter(Boolean).forEach((button) => {
+      button.disabled = active;
+      button.setAttribute("aria-disabled", String(active));
+    });
+    refreshLayout();
+    if (focusWasInHiddenPanel) window.requestAnimationFrame(() => networkFocusButton?.focus());
+  }
+
   experienceButtons.forEach((button) => {
     button.addEventListener("click", () => setExperience(button.dataset.studioExperience));
   });
@@ -165,6 +195,9 @@ export function initStudioShell() {
   });
   focusButton?.addEventListener("click", () => {
     setFocusMode(!studio.classList.contains("is-focus-mode"));
+  });
+  networkFocusButton?.addEventListener("click", () => {
+    setNetworkFocusMode(!networkLab?.classList.contains("is-focus-mode"));
   });
   workspaceChromeToggle?.addEventListener("click", () => {
     setWorkspaceMaximised(true, { focus: "restore" });
@@ -219,14 +252,43 @@ export function initStudioShell() {
   });
 
   document.addEventListener("keydown", (event) => {
+    const target = event.target;
+    const typing =
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement ||
+      target?.isContentEditable;
+    if (
+      event.key.toLowerCase() === "f" &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !typing &&
+      (activeView === "studio" || activeView === "network")
+    ) {
+      event.preventDefault();
+      if (activeView === "studio") {
+        setFocusMode(!studio.classList.contains("is-focus-mode"));
+      } else {
+        setNetworkFocusMode(!networkLab?.classList.contains("is-focus-mode"));
+      }
+      return;
+    }
     if (event.key !== "Escape" || event.defaultPrevented) return;
     if (helpDialog?.open) {
+      event.preventDefault();
       closeHelp();
+      return;
+    }
+    if (activeView === "network" && networkLab?.classList.contains("is-focus-mode")) {
+      event.preventDefault();
+      setNetworkFocusMode(false);
       return;
     }
     const studioView = studio.closest(".view");
     if (studioView?.classList.contains("is-active")) {
       if (studio.classList.contains("is-focus-mode")) {
+        event.preventDefault();
         setFocusMode(false);
         return;
       }
@@ -282,6 +344,7 @@ export function initStudioShell() {
     setInspectorCollapsed,
     setLibraryCollapsed,
     setFocusMode,
+    setNetworkFocusMode,
     setWorkspaceMaximised,
     refreshLayout,
   };

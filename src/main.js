@@ -126,6 +126,7 @@ ready(() => {
         });
       }
       if (target?.view === "network") {
+        studioShell?.setNetworkFocusMode?.(false);
         return new Promise((resolve) => {
           window.requestAnimationFrame(() => resolve(Boolean(networkLab?.reveal?.(target))));
         });
