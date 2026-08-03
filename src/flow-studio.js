@@ -9,6 +9,21 @@
  * @param {object} iconCatalogMeta - catalog metadata (release, count, ...)
  */
 import { reviewAwsArchitecture } from "./aws-review-model.js";
+import {
+  fitViewport,
+  normalizeViewport,
+  screenToWorld,
+  worldToScreen,
+  zoomAt,
+} from "./canvas-viewport.js";
+import { estimateNodeCost, formatUsd } from "./cost-model.js";
+import {
+  alignNodes,
+  boundedGroupDelta,
+  distributeNodes,
+  nodesInRect,
+  nudgeNodes,
+} from "./flow-selection-model.js";
 import { matchIcon } from "./icon-match.js";
 
 export function initFlowStudio(iconCatalog, iconCatalogMeta) {
@@ -91,10 +106,24 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     affectedPaths: document.getElementById("flowAffectedPaths"),
     zoomInButton: document.getElementById("flowZoomInButton"),
     zoomOutButton: document.getElementById("flowZoomOutButton"),
+    zoomLevel: document.getElementById("flowZoomLevel"),
     statusMessage: document.getElementById("flowStatusMessage"),
     region: document.getElementById("flowRegion"),
     gridToggle: document.getElementById("flowGridToggle"),
     zoom: document.getElementById("flowZoom"),
+    selectionBox: document.getElementById("flowSelectionBox"),
+    selectionBar: document.getElementById("flowSelectionBar"),
+    selectionLabel: document.getElementById("flowSelectionLabel"),
+    renameSelectionButton: document.getElementById("flowRenameSelectionButton"),
+    connectSelectionButton: document.getElementById("flowConnectSelectionButton"),
+    duplicateSelectionButton: document.getElementById("flowDuplicateSelectionButton"),
+    alignRowButton: document.getElementById("flowAlignRowButton"),
+    alignColumnButton: document.getElementById("flowAlignColumnButton"),
+    distributeSelectionButton: document.getElementById("flowDistributeSelectionButton"),
+    fitSelectionButton: document.getElementById("flowFitSelectionButton"),
+    contextDeleteButton: document.getElementById("flowContextDeleteButton"),
+    lensButtons: [...document.querySelectorAll("[data-flow-lens]")],
+    lensLegend: document.getElementById("flowLensLegend"),
   };
 
   if (!elements.canvas || !catalog.length) {
@@ -104,6 +133,7 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
   let iconType = "service";
   let selectedLibraryIconId = null;
   let selectedNodeId = null;
+  let selectedNodeIds = new Set();
   let selectedConnectionId = null;
   let editorMode = "select";
   let connectSourceId = null;
@@ -119,6 +149,13 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
   let affectedConnectionIds = new Set();
   let recentIconIds = [];
   let autoSaveTimer = null;
+  let activeLens = "build";
+  let canvasInteraction = null;
+  let spacePressed = false;
+  let selectionClipboard = null;
+  let viewportFrame = null;
+  let connectionDraft = null;
+  let pendingConnectFromId = null;
 
   const state = loadState() || {
     name: "My resilient workload",
@@ -128,6 +165,8 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     nodes: [],
     connections: [],
   };
+
+  Object.assign(state, normalizeViewport(state));
 
   state.connections = state.connections.map((connection) => ({
     type: "request",
@@ -168,9 +207,19 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
       region: state.region,
       grid: state.grid,
       zoom: state.zoom,
+      panX: state.panX,
+      panY: state.panY,
       nodes: state.nodes,
       connections: state.connections,
     });
+  }
+
+  function historySnapshot() {
+    const snapshot = safeParse(architectureSnapshot());
+    delete snapshot.zoom;
+    delete snapshot.panX;
+    delete snapshot.panY;
+    return JSON.stringify(snapshot);
   }
 
   function restoreSnapshot(snapshot) {
@@ -179,16 +228,20 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
       return;
     }
     Object.assign(state, restored);
+    Object.assign(state, normalizeViewport(state));
     selectedNodeId = null;
+    selectedNodeIds = new Set();
     selectedConnectionId = null;
     connectSourceId = null;
+    connectionDraft = null;
+    pendingConnectFromId = null;
     resetSimulationState();
     syncControls();
     renderAll();
   }
 
   function commit(label, mutation) {
-    history.push(architectureSnapshot());
+    history.push(historySnapshot());
     if (history.length > 80) {
       history.shift();
     }
@@ -196,6 +249,37 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     mutation();
     markUnsaved(label);
     renderAll();
+  }
+
+  function selectedIds() {
+    return [...selectedNodeIds].filter((id) => state.nodes.some((node) => node.id === id));
+  }
+
+  function setNodeSelection(ids, primaryId = null) {
+    const valid = new Set(
+      (Array.isArray(ids) ? ids : [ids]).filter((id) =>
+        state.nodes.some((node) => node.id === id)
+      )
+    );
+    selectedNodeIds = valid;
+    selectedNodeId = valid.has(primaryId) ? primaryId : [...valid][0] || null;
+    selectedConnectionId = null;
+  }
+
+  function clearSelection() {
+    selectedNodeIds = new Set();
+    selectedNodeId = null;
+    selectedConnectionId = null;
+    connectSourceId = null;
+    connectionDraft = null;
+    pendingConnectFromId = null;
+  }
+
+  function toggleNodeSelection(nodeId) {
+    const next = new Set(selectedNodeIds);
+    if (next.has(nodeId)) next.delete(nodeId);
+    else next.add(nodeId);
+    setNodeSelection([...next], next.has(nodeId) ? nodeId : [...next][0]);
   }
 
   function markUnsaved(message) {
@@ -215,6 +299,20 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
         elements.saveState.textContent = "Save unavailable";
       }
     }, 500);
+  }
+
+  function markViewportChanged(message) {
+    elements.statusMessage.textContent = message || "Canvas view changed";
+    elements.statusMessage.style.color = "var(--cyan)";
+    global.clearTimeout(autoSaveTimer);
+    autoSaveTimer = global.setTimeout(() => {
+      try {
+        global.localStorage.setItem(storageKey, architectureSnapshot());
+        markSaved("Canvas view saved");
+      } catch {
+        elements.saveState.textContent = "Save unavailable";
+      }
+    }, 350);
   }
 
   function markSaved(message) {
@@ -273,14 +371,28 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
   }
 
   function addNodeAt(icon, x, y) {
+    const connectFromId = pendingConnectFromId;
     commit(`Added ${icon.name}`, () => {
       const node = makeNode(icon, x, y);
       state.nodes.push(node);
-      selectedNodeId = node.id;
-      selectedConnectionId = null;
+      if (connectFromId && state.nodes.some((item) => item.id === connectFromId)) {
+        state.connections.push({
+          id: nextConnectionId(),
+          from: connectFromId,
+          to: node.id,
+          ...connectionDefaults(connectFromId, node.id),
+        });
+      }
+      pendingConnectFromId = null;
+      setNodeSelection([node.id], node.id);
       selectedLibraryIconId = icon.id;
       rememberRecentIcon(icon.id);
     });
+    if (connectFromId) {
+      setMode("select");
+      elements.statusMessage.textContent = `${icon.name} added and connected`;
+      elements.statusMessage.style.color = "var(--green)";
+    }
   }
 
   function rememberRecentIcon(iconId) {
@@ -334,22 +446,26 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
       state.connections.push(connection);
       selectedConnectionId = connection.id;
       selectedNodeId = null;
+      selectedNodeIds = new Set();
       connectSourceId = null;
     });
   }
 
   function removeSelection() {
-    if (selectedNodeId) {
-      const node = state.nodes.find((item) => item.id === selectedNodeId);
-      commit(`Deleted ${node?.name || "node"}`, () => {
-        state.nodes = state.nodes.filter((item) => item.id !== selectedNodeId);
+    const nodeIds = selectedIds();
+    if (nodeIds.length) {
+      const removed = new Set(nodeIds);
+      commit(`Deleted ${nodeIds.length} selected service${nodeIds.length === 1 ? "" : "s"}`, () => {
+        state.nodes = state.nodes.filter((item) => !removed.has(item.id));
         state.connections = state.connections.filter(
-          (connection) => connection.from !== selectedNodeId && connection.to !== selectedNodeId
+          (connection) => !removed.has(connection.from) && !removed.has(connection.to)
         );
         selectedNodeId = null;
+        selectedNodeIds = new Set();
         connectSourceId = null;
         resetSimulationState();
       });
+      global.requestAnimationFrame(() => elements.canvas.focus());
       return;
     }
     if (selectedConnectionId) {
@@ -360,19 +476,25 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
         selectedConnectionId = null;
         resetSimulationState();
       });
+      global.requestAnimationFrame(() => elements.canvas.focus());
     }
   }
 
   function setMode(mode) {
-    editorMode = mode;
+    editorMode = ["select", "connect", "pan"].includes(mode) ? mode : "select";
     connectSourceId = null;
+    elements.canvas.closest(".flow-studio").dataset.flowMode = editorMode;
     elements.modeButtons.forEach((button) => {
-      const active = button.dataset.flowMode === mode;
+      const active = button.dataset.flowMode === editorMode;
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
     });
     elements.canvasHint.textContent =
-      mode === "connect" ? "Select a source node, then a destination" : "Select an icon to add it";
+      editorMode === "connect"
+        ? "Select a source node, then a destination"
+        : editorMode === "pan"
+          ? "Drag the canvas to move around the architecture"
+          : "Drag to select, or choose a service to add it";
     renderNodes();
   }
 
@@ -471,15 +593,84 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     });
   }
 
-  function connectionPath(from, to) {
+  function viewport() {
+    return normalizeViewport(state);
+  }
+
+  function screenPoint(clientX, clientY) {
     const rect = elements.canvas.getBoundingClientRect();
-    const x1 = from.x * rect.width;
-    const y1 = from.y * rect.height;
-    const x2 = to.x * rect.width;
-    const y2 = to.y * rect.height;
+    return {
+      x: (clientX - rect.left) / Math.max(1, rect.width),
+      y: (clientY - rect.top) / Math.max(1, rect.height),
+    };
+  }
+
+  function syncViewportControls() {
+    if (elements.zoom) {
+      const exact = [...elements.zoom.options].some(
+        (option) => Number(option.value) === state.zoom
+      );
+      if (exact) elements.zoom.value = String(state.zoom);
+    }
+    if (elements.zoomLevel) elements.zoomLevel.textContent = `${Math.round(state.zoom * 100)}%`;
+  }
+
+  function renderViewport() {
+    syncViewportControls();
+    if (viewportFrame !== null) return;
+    viewportFrame = global.requestAnimationFrame(() => {
+      viewportFrame = null;
+      renderNodes();
+      renderConnections();
+      renderMinimap();
+    });
+  }
+
+  function setViewport(next, { message = "", save = false } = {}) {
+    Object.assign(state, normalizeViewport(next));
+    renderViewport();
+    if (save) markViewportChanged(message || `Canvas view set to ${Math.round(state.zoom * 100)}%`);
+  }
+
+  function nodeLensLabel(node) {
+    if (activeLens === "cost") {
+      return `${formatUsd(estimateNodeCost(node).usd)}/mo`;
+    }
+    if (activeLens === "resilience") {
+      return `${node.environment} · ${node.criticality}`;
+    }
+    if (activeLens === "trust") {
+      const name = `${node.name} ${node.serviceName}`.toLowerCase();
+      if (["iam", "cognito", "identity", "waf", "shield"].some((term) => name.includes(term))) {
+        return "Trust control";
+      }
+      if (["cloudfront", "api gateway", "load balanc"].some((term) => name.includes(term))) {
+        return "Public entry";
+      }
+      if (["s3", "dynamodb", "rds", "aurora", "database"].some((term) => name.includes(term))) {
+        return "Data boundary";
+      }
+      return `${node.criticality} criticality`;
+    }
+    return "";
+  }
+
+  function connectionPathFromScreen(fromPoint, toPoint) {
+    const rect = elements.canvas.getBoundingClientRect();
+    const x1 = fromPoint.x * rect.width;
+    const y1 = fromPoint.y * rect.height;
+    const x2 = toPoint.x * rect.width;
+    const y2 = toPoint.y * rect.height;
     const bend = Math.max(54, Math.abs(x2 - x1) * 0.44);
     const direction = x2 >= x1 ? 1 : -1;
     return `M ${x1} ${y1} C ${x1 + bend * direction} ${y1}, ${x2 - bend * direction} ${y2}, ${x2} ${y2}`;
+  }
+
+  function connectionPath(from, to) {
+    return connectionPathFromScreen(
+      worldToScreen(from, viewport()),
+      worldToScreen(to, viewport())
+    );
   }
 
   function renderConnections() {
@@ -522,6 +713,7 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
           "flow-connection",
           `is-${connection.type || "request"}`,
           selectedConnectionId === connection.id ? "is-selected" : "",
+          connection.encrypted === false ? "is-unencrypted" : "",
           affectedConnectionIds.has(connection.id) ? "is-affected" : "",
         ]
           .filter(Boolean)
@@ -534,9 +726,11 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
       hit.setAttribute("aria-hidden", "true");
       hit.dataset.connectionId = connection.id;
       const focusTarget = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      const fromPoint = worldToScreen(from, viewport());
+      const toPoint = worldToScreen(to, viewport());
       focusTarget.setAttribute("class", "flow-connection-keyboard");
-      focusTarget.setAttribute("cx", String(((from.x + to.x) / 2) * rect.width));
-      focusTarget.setAttribute("cy", String(((from.y + to.y) / 2) * rect.height));
+      focusTarget.setAttribute("cx", String(((fromPoint.x + toPoint.x) / 2) * rect.width));
+      focusTarget.setAttribute("cy", String(((fromPoint.y + toPoint.y) / 2) * rect.height));
       focusTarget.setAttribute("r", "9");
       focusTarget.setAttribute("role", "button");
       focusTarget.setAttribute("tabindex", "0");
@@ -546,28 +740,42 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
       const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
       label.setAttribute("class", "flow-connection-label");
       label.setAttribute("aria-hidden", "true");
-      label.setAttribute("x", String(((from.x + to.x) / 2) * rect.width));
-      label.setAttribute("y", String(((from.y + to.y) / 2) * rect.height - 8));
+      label.setAttribute("x", String(((fromPoint.x + toPoint.x) / 2) * rect.width));
+      label.setAttribute("y", String(((fromPoint.y + toPoint.y) / 2) * rect.height - 8));
       label.textContent =
         connection.label || connectionDefaults(connection.from, connection.to).label;
       elements.connections.append(visible, label, hit, focusTarget);
     });
+    if (connectionDraft) {
+      const from = nodeMap.get(connectionDraft.fromId);
+      if (from) {
+        const draft = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        draft.setAttribute(
+          "d",
+          connectionPathFromScreen(worldToScreen(from, viewport()), connectionDraft.current)
+        );
+        draft.setAttribute("class", "flow-connection-draft");
+        draft.setAttribute("aria-hidden", "true");
+        elements.connections.append(draft);
+      }
+    }
   }
 
   function renderNodes() {
     elements.nodeLayer.replaceChildren();
     elements.canvas.style.setProperty("--flow-zoom", String(state.zoom));
     state.nodes.forEach((node) => {
+      const point = worldToScreen(node, viewport());
       const button = document.createElement("button");
       button.type = "button";
       button.className = "flow-node";
-      button.classList.toggle("is-selected", selectedNodeId === node.id);
+      button.classList.toggle("is-selected", selectedNodeIds.has(node.id));
       button.classList.toggle("is-connect-source", connectSourceId === node.id);
       button.classList.toggle("is-failed", failedNodeId === node.id);
       button.classList.toggle("is-affected", affectedNodeIds.has(node.id));
       button.dataset.nodeId = node.id;
-      button.style.left = `${node.x * 100}%`;
-      button.style.top = `${node.y * 100}%`;
+      button.style.left = `${point.x * 100}%`;
+      button.style.top = `${point.y * 100}%`;
       button.style.setProperty(
         "--criticality",
         criticalityColors[node.criticality] || criticalityColors.medium
@@ -576,7 +784,7 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
         "aria-label",
         `${node.name}, ${node.environment}, ${node.criticality} criticality`
       );
-      button.setAttribute("aria-pressed", String(selectedNodeId === node.id));
+      button.setAttribute("aria-pressed", String(selectedNodeIds.has(node.id)));
       const image = document.createElement("img");
       image.src = node.iconPath;
       image.alt = "";
@@ -584,10 +792,23 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
       const label = document.createElement("strong");
       label.textContent = node.name;
       button.append(image, label);
+      const lensLabel = nodeLensLabel(node);
+      if (lensLabel) {
+        const badge = document.createElement("small");
+        badge.className = "flow-node-lens-badge";
+        badge.textContent = lensLabel;
+        button.append(badge);
+      }
+      const port = document.createElement("span");
+      port.className = "flow-node-port";
+      port.dataset.flowPort = "out";
+      port.title = `Drag to connect from ${node.name}`;
+      port.setAttribute("aria-hidden", "true");
+      port.textContent = "+";
+      button.append(port);
       elements.nodeLayer.append(button);
     });
     elements.emptyState.hidden = state.nodes.length > 0;
-    renderMinimap();
   }
 
   function renderMinimap() {
@@ -621,6 +842,19 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
       }
       elements.minimap.append(dot);
     });
+    const topLeft = screenToWorld({ x: 0, y: 0 }, viewport());
+    const bottomRight = screenToWorld({ x: 1, y: 1 }, viewport());
+    const visible = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    const x = clamp(Math.min(topLeft.x, bottomRight.x), 0, 1);
+    const y = clamp(Math.min(topLeft.y, bottomRight.y), 0, 1);
+    const right = clamp(Math.max(topLeft.x, bottomRight.x), 0, 1);
+    const bottom = clamp(Math.max(topLeft.y, bottomRight.y), 0, 1);
+    visible.setAttribute("x", String(x * 160));
+    visible.setAttribute("y", String(y * 92));
+    visible.setAttribute("width", String(Math.max(2, (right - x) * 160)));
+    visible.setAttribute("height", String(Math.max(2, (bottom - y) * 92)));
+    visible.setAttribute("class", "flow-minimap-viewport");
+    elements.minimap.append(visible);
   }
 
   function selectedNode() {
@@ -634,7 +868,26 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
   function renderInspector() {
     const node = selectedNode();
     const connection = selectedConnection();
+    const nodeIds = selectedIds();
     elements.selectedSummary.replaceChildren();
+    if (nodeIds.length > 1) {
+      elements.nodeFields.hidden = true;
+      elements.connectionFields.hidden = true;
+      elements.inspectorMode.textContent = "Selection";
+      const summary = document.createElement("div");
+      summary.className = "flow-selected-node flow-selected-group";
+      const mark = document.createElement("strong");
+      mark.textContent = String(nodeIds.length);
+      const copy = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = `${nodeIds.length} services selected`;
+      const meta = document.createElement("small");
+      meta.textContent = "Move, align, distribute, duplicate, or delete them together.";
+      copy.append(title, meta);
+      summary.append(mark, copy);
+      elements.selectedSummary.append(summary);
+      return;
+    }
     elements.nodeFields.hidden = !node;
     elements.connectionFields.hidden = !connection;
     elements.inspectorMode.textContent = node
@@ -834,22 +1087,59 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     });
   }
 
+  function renderSelectionBar() {
+    const count = selectedIds().length;
+    const hasConnection = Boolean(selectedConnectionId);
+    elements.selectionBar.hidden = count === 0 && !hasConnection;
+    elements.selectionLabel.textContent = hasConnection
+      ? "Path selected"
+      : `${count} service${count === 1 ? "" : "s"} selected`;
+    elements.renameSelectionButton.hidden = count !== 1;
+    elements.connectSelectionButton.hidden = count !== 1;
+    elements.duplicateSelectionButton.hidden = count === 0;
+    elements.alignRowButton.hidden = count < 2;
+    elements.alignColumnButton.hidden = count < 2;
+    elements.distributeSelectionButton.hidden = count < 3;
+    elements.fitSelectionButton.hidden = count === 0;
+    elements.selectionBar.querySelector(".flow-selection-divider").hidden = count < 2;
+  }
+
+  function renderLens() {
+    const studio = elements.canvas.closest(".flow-studio");
+    studio.dataset.flowLens = activeLens;
+    const legends = {
+      build: "Edit services and trust paths.",
+      trust: "Unencrypted paths stand out; controls and boundaries are labelled.",
+      cost: "Planning estimates appear on every AWS service.",
+      resilience: "Environment and criticality are visible at a glance.",
+    };
+    elements.lensLegend.textContent = legends[activeLens] || legends.build;
+    elements.lensButtons.forEach((button) => {
+      const active = button.dataset.flowLens === activeLens;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  }
+
   function renderCounts() {
     elements.nodeCount.textContent = String(state.nodes.length);
     elements.connectionCount.textContent = String(state.connections.length);
     elements.undoButton.disabled = history.length === 0;
     elements.redoButton.disabled = future.length === 0;
-    elements.deleteButton.disabled = !selectedNodeId && !selectedConnectionId;
+    elements.deleteButton.disabled = selectedIds().length === 0 && !selectedConnectionId;
+    renderSelectionBar();
   }
 
   function renderAll() {
     renderNodes();
     renderConnections();
+    renderMinimap();
     renderInspector();
     renderChecks();
     renderScore();
     renderSimulation();
     renderCounts();
+    renderLens();
     renderLibrary();
   }
 
@@ -862,7 +1152,7 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     elements.architectureName.value = state.name;
     elements.region.value = state.region;
     elements.gridToggle.checked = state.grid;
-    elements.zoom.value = String(state.zoom);
+    syncViewportControls();
     elements.canvas.classList.toggle("is-gridless", !state.grid);
   }
 
@@ -1020,8 +1310,8 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
         state.name = "Untitled architecture";
         state.nodes = [];
         state.connections = [];
-        selectedNodeId = null;
-        selectedConnectionId = null;
+        clearSelection();
+        Object.assign(state, normalizeViewport({ zoom: 1, panX: 0, panY: 0 }));
         connectSourceId = null;
         resetSimulationState();
       };
@@ -1054,8 +1344,9 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
         ...connectionDefaults(state.nodes[from].id, state.nodes[to].id),
       }));
       recentIconIds = state.nodes.slice(0, 4).map((node) => node.iconId);
-      selectedNodeId = state.nodes[1]?.id || state.nodes[0]?.id || null;
-      selectedConnectionId = null;
+      const initialSelection = state.nodes[1]?.id || state.nodes[0]?.id || null;
+      setNodeSelection(initialSelection ? [initialSelection] : [], initialSelection);
+      Object.assign(state, normalizeViewport({ zoom: 1, panX: 0, panY: 0 }));
       connectSourceId = null;
       resetSimulationState();
     };
@@ -1114,28 +1405,22 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
 
   function updateSelectedNode(field, value) {
     const node = selectedNode();
-    if (!node) {
-      return;
-    }
-    node[field] = value;
-    markUnsaved(`${node.name} updated`);
-    renderNodes();
-    renderInspector();
-    renderChecks();
-    renderScore();
+    if (!node || node[field] === value) return;
+    const nodeId = node.id;
+    commit(`${node.name} updated`, () => {
+      const current = state.nodes.find((item) => item.id === nodeId);
+      if (current) current[field] = value;
+    });
   }
 
   function updateSelectedConnection(field, value) {
     const connection = selectedConnection();
-    if (!connection) {
-      return;
-    }
-    connection[field] = value;
-    markUnsaved("Architecture path updated");
-    renderConnections();
-    renderInspector();
-    renderChecks();
-    renderScore();
+    if (!connection || connection[field] === value) return;
+    const connectionId = connection.id;
+    commit("Architecture path updated", () => {
+      const current = state.connections.find((item) => item.id === connectionId);
+      if (current) current[field] = value;
+    });
   }
 
   function setInspectorTab(tab) {
@@ -1151,36 +1436,146 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
   }
 
   function adjustZoom(direction) {
-    const levels = [0.75, 0.9, 1, 1.15, 1.3];
+    const levels = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2];
     const currentIndex = levels.reduce(
       (closest, level, index) =>
         Math.abs(level - state.zoom) < Math.abs(levels[closest] - state.zoom) ? index : closest,
       0
     );
     const nextIndex = clamp(currentIndex + direction, 0, levels.length - 1);
-    state.zoom = levels[nextIndex];
-    elements.zoom.value = String(state.zoom);
-    markUnsaved(`Zoom set to ${Math.round(state.zoom * 100)}%`);
-    renderNodes();
+    setViewport(zoomAt(viewport(), levels[nextIndex], { x: 0.5, y: 0.5 }), {
+      message: `Canvas zoom set to ${Math.round(levels[nextIndex] * 100)}%`,
+      save: true,
+    });
   }
 
   function fitArchitecture() {
-    if (!state.nodes.length) {
-      return;
-    }
-    commit("Architecture fitted to canvas", () => {
-      const xs = state.nodes.map((node) => node.x);
-      const ys = state.nodes.map((node) => node.y);
-      const minX = Math.min(...xs);
-      const maxX = Math.max(...xs);
-      const minY = Math.min(...ys);
-      const maxY = Math.max(...ys);
-      const spanX = Math.max(0.08, maxX - minX);
-      const spanY = Math.max(0.08, maxY - minY);
-      state.nodes.forEach((node) => {
-        node.x = 0.12 + ((node.x - minX) / spanX) * 0.76;
-        node.y = 0.16 + ((node.y - minY) / spanY) * 0.68;
-      });
+    const next = fitViewport(state.nodes, { padding: 0.14 });
+    setViewport(next, { message: "Architecture fitted in view", save: true });
+  }
+
+  function fitSelection() {
+    const chosen = state.nodes.filter((node) => selectedNodeIds.has(node.id));
+    if (!chosen.length) return;
+    setViewport(fitViewport(chosen, { padding: 0.22 }), {
+      message: `${chosen.length} selected service${chosen.length === 1 ? "" : "s"} fitted in view`,
+      save: true,
+    });
+  }
+
+  function duplicateSelection() {
+    const ids = selectedIds();
+    if (!ids.length) return;
+    const originals = new Set(ids);
+    commit(`Duplicated ${ids.length} service${ids.length === 1 ? "" : "s"}`, () => {
+      const idMap = new Map();
+      const copies = state.nodes
+        .filter((node) => originals.has(node.id))
+        .map((node) => {
+          const id = nextNodeId();
+          idMap.set(node.id, id);
+          const directionX = node.x > 0.82 ? -1 : 1;
+          const directionY = node.y > 0.82 ? -1 : 1;
+          return {
+            ...node,
+            id,
+            name: `${node.name} copy`.slice(0, 60),
+            x: clamp(node.x + directionX * 0.035, 0.04, 0.96),
+            y: clamp(node.y + directionY * 0.045, 0.06, 0.94),
+          };
+        });
+      const copiedConnections = state.connections
+        .filter((connection) => originals.has(connection.from) && originals.has(connection.to))
+        .map((connection) => ({
+          ...connection,
+          id: nextConnectionId(),
+          from: idMap.get(connection.from),
+          to: idMap.get(connection.to),
+        }));
+      state.nodes.push(...copies);
+      state.connections.push(...copiedConnections);
+      setNodeSelection(
+        copies.map((node) => node.id),
+        copies[0]?.id || null
+      );
+    });
+  }
+
+  function copySelection() {
+    const ids = selectedIds();
+    if (!ids.length) return false;
+    const chosen = new Set(ids);
+    selectionClipboard = {
+      nodes: state.nodes.filter((node) => chosen.has(node.id)).map((node) => ({ ...node })),
+      connections: state.connections
+        .filter((connection) => chosen.has(connection.from) && chosen.has(connection.to))
+        .map((connection) => ({ ...connection })),
+    };
+    elements.statusMessage.textContent = `${ids.length} service${ids.length === 1 ? "" : "s"} copied`;
+    elements.statusMessage.style.color = "var(--cyan)";
+    return true;
+  }
+
+  function pasteSelection() {
+    if (!selectionClipboard?.nodes?.length) return false;
+    commit(
+      `Pasted ${selectionClipboard.nodes.length} service${selectionClipboard.nodes.length === 1 ? "" : "s"}`,
+      () => {
+        const idMap = new Map();
+        const copies = selectionClipboard.nodes.map((node) => {
+          const id = nextNodeId();
+          idMap.set(node.id, id);
+          return {
+            ...node,
+            id,
+            name: `${node.name} copy`.slice(0, 60),
+            x: clamp(node.x + 0.045, 0.04, 0.96),
+            y: clamp(node.y + 0.055, 0.06, 0.94),
+          };
+        });
+        const connections = selectionClipboard.connections.map((connection) => ({
+          ...connection,
+          id: nextConnectionId(),
+          from: idMap.get(connection.from),
+          to: idMap.get(connection.to),
+        }));
+        state.nodes.push(...copies);
+        state.connections.push(...connections);
+        setNodeSelection(
+          copies.map((node) => node.id),
+          copies[0]?.id || null
+        );
+      }
+    );
+    return true;
+  }
+
+  function alignSelection(alignment, label) {
+    const ids = selectedIds();
+    if (ids.length < 2) return;
+    commit(label, () => {
+      state.nodes = alignNodes(state.nodes, ids, alignment);
+    });
+  }
+
+  function distributeSelection() {
+    const ids = selectedIds();
+    if (ids.length < 3) return;
+    const chosen = state.nodes.filter((node) => selectedNodeIds.has(node.id));
+    const spreadX = Math.max(...chosen.map((node) => node.x)) - Math.min(...chosen.map((node) => node.x));
+    const spreadY = Math.max(...chosen.map((node) => node.y)) - Math.min(...chosen.map((node) => node.y));
+    const axis = spreadX >= spreadY ? "x" : "y";
+    commit(`Selection distributed ${axis === "x" ? "horizontally" : "vertically"}`, () => {
+      state.nodes = distributeNodes(state.nodes, ids, axis);
+    });
+  }
+
+  function nudgeSelection(dx, dy) {
+    const ids = selectedIds();
+    if (!ids.length) return;
+    const bounded = boundedGroupDelta(state.nodes, ids, dx, dy);
+    commit("Selection nudged", () => {
+      state.nodes = nudgeNodes(state.nodes, ids, bounded.dx, bounded.dy);
     });
   }
 
@@ -1236,6 +1631,7 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
       affectedNodeIds = new Set();
       affectedConnectionIds = new Set();
     });
+    setViewport(fitViewport(state.nodes, { padding: 0.14 }));
   }
 
   function saveArchitecture() {
@@ -1419,11 +1815,18 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
       state.name = String(imported.name || "Imported architecture").slice(0, 80);
       state.region = String(imported.region || "us-east-1");
       state.grid = imported.grid !== false;
-      state.zoom = clamp(Number(imported.zoom) || 1, 0.75, 1.3);
+      Object.assign(
+        state,
+        normalizeViewport({
+          zoom: Number(imported.zoom) || 1,
+          panX: Number(imported.panX) || 0,
+          panY: Number(imported.panY) || 0,
+        })
+      );
       state.nodes = validNodes;
       state.connections = validConnections;
-      selectedNodeId = validNodes[0]?.id || null;
-      selectedConnectionId = null;
+      const firstNode = validNodes[0]?.id || null;
+      setNodeSelection(firstNode ? [firstNode] : [], firstNode);
       resetSimulationState();
     });
     syncControls();
@@ -1455,7 +1858,7 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     if (!history.length) {
       return;
     }
-    future.push(architectureSnapshot());
+    future.push(historySnapshot());
     restoreSnapshot(history.pop());
     markUnsaved("Undid last architecture change");
   }
@@ -1464,7 +1867,7 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     if (!future.length) {
       return;
     }
-    history.push(architectureSnapshot());
+    history.push(historySnapshot());
     restoreSnapshot(future.pop());
     markUnsaved("Restored architecture change");
   }
@@ -1473,8 +1876,7 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     if (editorMode === "connect") {
       if (!connectSourceId) {
         connectSourceId = nodeId;
-        selectedNodeId = nodeId;
-        selectedConnectionId = null;
+        setNodeSelection([nodeId], nodeId);
         elements.canvasHint.textContent = "Now choose the destination node";
         renderNodes();
         renderInspector();
@@ -1484,8 +1886,7 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
       elements.canvasHint.textContent = "Select a source node, then a destination";
       return;
     }
-    selectedNodeId = nodeId;
-    selectedConnectionId = null;
+    setNodeSelection([nodeId], nodeId);
     renderAll();
   }
 
@@ -1573,11 +1974,11 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
       event.dataTransfer?.getData("text/plain");
     const icon = catalog.find((item) => item.id === iconId);
     if (!icon) return;
-    const rect = elements.canvas.getBoundingClientRect();
+    const point = screenToWorld(screenPoint(event.clientX, event.clientY), viewport());
     addNodeAt(
       icon,
-      (event.clientX - rect.left) / rect.width,
-      (event.clientY - rect.top) / rect.height
+      point.x,
+      point.y
     );
   });
   document.addEventListener("dragend", () => elements.canvas.classList.remove("is-drag-target"));
@@ -1588,31 +1989,56 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
       return;
     }
     const nodeId = nodeElement.dataset.nodeId;
+    if (event.target.closest("[data-flow-port]")) {
+      const node = state.nodes.find((item) => item.id === nodeId);
+      if (!node) return;
+      setNodeSelection([nodeId], nodeId);
+      connectionDraft = {
+        fromId: nodeId,
+        current: worldToScreen(node, viewport()),
+      };
+      setInspectorTab("inspect");
+      renderConnections();
+      renderInspector();
+      renderCounts();
+      nodeElement.setPointerCapture?.(event.pointerId);
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    pendingConnectFromId = null;
+    if (editorMode === "pan" || spacePressed || event.button === 1) return;
     if (editorMode === "connect") {
       handleNodeActivation(nodeId);
       return;
     }
-    selectedNodeId = nodeId;
-    selectedConnectionId = null;
+    if (event.shiftKey) {
+      toggleNodeSelection(nodeId);
+      if (!selectedNodeIds.has(nodeId)) {
+        renderAll();
+        return;
+      }
+    } else if (!selectedNodeIds.has(nodeId)) {
+      setNodeSelection([nodeId], nodeId);
+    } else {
+      selectedNodeId = nodeId;
+      selectedConnectionId = null;
+    }
     setInspectorTab("inspect");
     [...elements.nodeLayer.querySelectorAll("[data-node-id]")].forEach((candidate) => {
-      candidate.classList.toggle("is-selected", candidate.dataset.nodeId === nodeId);
+      candidate.classList.toggle("is-selected", selectedNodeIds.has(candidate.dataset.nodeId));
     });
     renderConnections();
     renderInspector();
     renderCounts();
     renderSimulation();
-    const node = state.nodes.find((item) => item.id === nodeId);
-    if (!node) {
-      return;
-    }
+    const chosen = state.nodes.filter((node) => selectedNodeIds.has(node.id));
+    if (!chosen.length) return;
     dragState = {
-      node,
+      nodes: chosen.map((node) => ({ node, x: node.x, y: node.y })),
       startX: event.clientX,
       startY: event.clientY,
-      originalX: node.x,
-      originalY: node.y,
-      snapshot: architectureSnapshot(),
+      snapshot: historySnapshot(),
       moved: false,
     };
     nodeElement.setPointerCapture?.(event.pointerId);
@@ -1639,24 +2065,40 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
   });
 
   elements.nodeLayer.addEventListener("pointermove", (event) => {
+    if (connectionDraft) {
+      connectionDraft.current = screenPoint(event.clientX, event.clientY);
+      renderConnections();
+      return;
+    }
     if (!dragState) {
       return;
     }
     const rect = elements.canvas.getBoundingClientRect();
-    const dx = (event.clientX - dragState.startX) / Math.max(1, rect.width);
-    const dy = (event.clientY - dragState.startY) / Math.max(1, rect.height);
-    dragState.node.x = clamp(dragState.originalX + dx, 0.06, 0.94);
-    dragState.node.y = clamp(dragState.originalY + dy, 0.08, 0.92);
+    const requestedDx = (event.clientX - dragState.startX) / Math.max(1, rect.width) / state.zoom;
+    const requestedDy = (event.clientY - dragState.startY) / Math.max(1, rect.height) / state.zoom;
+    const origins = dragState.nodes.map((item) => ({ id: item.node.id, x: item.x, y: item.y }));
+    const { dx, dy } = boundedGroupDelta(
+      origins,
+      origins.map((node) => node.id),
+      requestedDx,
+      requestedDy
+    );
     dragState.moved =
       dragState.moved ||
       Math.abs(event.clientX - dragState.startX) > 2 ||
       Math.abs(event.clientY - dragState.startY) > 2;
-    const nodeElement = elements.nodeLayer.querySelector(`[data-node-id="${dragState.node.id}"]`);
-    if (nodeElement) {
-      nodeElement.style.left = `${dragState.node.x * 100}%`;
-      nodeElement.style.top = `${dragState.node.y * 100}%`;
-    }
+    dragState.nodes.forEach((item) => {
+      item.node.x = item.x + dx;
+      item.node.y = item.y + dy;
+      const point = worldToScreen(item.node, viewport());
+      const candidate = elements.nodeLayer.querySelector(`[data-node-id="${item.node.id}"]`);
+      if (candidate) {
+        candidate.style.left = `${point.x * 100}%`;
+        candidate.style.top = `${point.y * 100}%`;
+      }
+    });
     renderConnections();
+    renderMinimap();
   });
 
   function endDrag() {
@@ -1666,19 +2108,64 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     if (dragState.moved) {
       history.push(dragState.snapshot);
       future = [];
-      markUnsaved(`${dragState.node.name} moved`);
+      markUnsaved(
+        `${dragState.nodes.length} service${dragState.nodes.length === 1 ? "" : "s"} moved`
+      );
+      renderNodes();
       renderCounts();
     }
     dragState = null;
   }
 
-  elements.nodeLayer.addEventListener("pointerup", endDrag);
-  elements.nodeLayer.addEventListener("pointercancel", endDrag);
+  function endConnectionDraft(event) {
+    if (!connectionDraft) return false;
+    const draft = connectionDraft;
+    connectionDraft = null;
+    const target = document
+      .elementFromPoint?.(event.clientX, event.clientY)
+      ?.closest?.("[data-node-id]");
+    const targetId = target?.dataset.nodeId;
+    if (targetId && targetId !== draft.fromId) {
+      addConnection(draft.fromId, targetId);
+      setMode("select");
+      return true;
+    }
+    if (targetId === draft.fromId) {
+      elements.statusMessage.textContent = "Connection cancelled";
+      elements.statusMessage.style.color = "var(--muted)";
+      renderConnections();
+      return true;
+    }
+    pendingConnectFromId = draft.fromId;
+    setMode("select");
+    const studio = elements.canvas.closest(".flow-studio");
+    studio.classList.remove("is-library-collapsed");
+    elements.libraryToggle.setAttribute("aria-expanded", "true");
+    elements.iconSearch.value = "";
+    renderLibrary();
+    elements.statusMessage.textContent = "Choose a service to add and connect in one step";
+    elements.statusMessage.style.color = "var(--cyan)";
+    global.requestAnimationFrame(() => elements.iconSearch.focus());
+    renderConnections();
+    return true;
+  }
+
+  elements.nodeLayer.addEventListener("pointerup", (event) => {
+    if (!endConnectionDraft(event)) endDrag();
+  });
+  elements.nodeLayer.addEventListener("pointercancel", () => {
+    if (connectionDraft) {
+      connectionDraft = null;
+      renderConnections();
+    }
+    endDrag();
+  });
 
   function selectConnection(connectionId, { restoreFocus = false } = {}) {
     if (!state.connections.some((connection) => connection.id === connectionId)) return;
     selectedConnectionId = connectionId;
     selectedNodeId = null;
+    selectedNodeIds = new Set();
     setInspectorTab("inspect");
     renderAll();
     if (restoreFocus) {
@@ -1704,30 +2191,207 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     selectConnection(path.dataset.connectionId, { restoreFocus: true });
   });
 
-  elements.canvas.addEventListener("click", (event) => {
-    if (
-      event.target === elements.canvas ||
-      event.target === elements.nodeLayer ||
-      event.target === elements.connections
-    ) {
-      selectedNodeId = null;
-      selectedConnectionId = null;
-      connectSourceId = null;
-      renderAll();
+  function updateSelectionBox(start, current) {
+    const rect = elements.canvas.getBoundingClientRect();
+    const left = Math.min(start.x, current.x) * rect.width;
+    const top = Math.min(start.y, current.y) * rect.height;
+    const width = Math.abs(current.x - start.x) * rect.width;
+    const height = Math.abs(current.y - start.y) * rect.height;
+    elements.selectionBox.style.left = `${left}px`;
+    elements.selectionBox.style.top = `${top}px`;
+    elements.selectionBox.style.width = `${width}px`;
+    elements.selectionBox.style.height = `${height}px`;
+  }
+
+  elements.canvas.addEventListener("pointerdown", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const wantsPan = editorMode === "pan" || spacePressed || event.button === 1;
+    if (wantsPan) {
+      canvasInteraction = {
+        type: "pan",
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        panX: state.panX,
+        panY: state.panY,
+        moved: false,
+      };
+      elements.canvas.classList.add("is-panning");
+      elements.canvas.setPointerCapture?.(event.pointerId);
+      event.preventDefault();
+      return;
     }
+    if (editorMode !== "select" || event.button !== 0) return;
+    if (
+      target?.closest(
+        ".flow-node, [data-connection-id], .flow-selection-bar, .flow-lens-bar, .flow-canvas-controls, .flow-minimap"
+      )
+    ) {
+      return;
+    }
+    const start = screenPoint(event.clientX, event.clientY);
+    canvasInteraction = {
+      type: "marquee",
+      pointerId: event.pointerId,
+      start,
+      current: start,
+      additive: event.shiftKey,
+      moved: false,
+    };
+    elements.selectionBox.hidden = false;
+    updateSelectionBox(start, start);
+    elements.canvas.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
   });
 
-  elements.canvas.addEventListener("keydown", (event) => {
-    if (event.key === "Delete" || event.key === "Backspace") {
-      event.preventDefault();
-      removeSelection();
+  elements.canvas.addEventListener("pointermove", (event) => {
+    if (!canvasInteraction || canvasInteraction.pointerId !== event.pointerId) return;
+    if (canvasInteraction.type === "pan") {
+      const rect = elements.canvas.getBoundingClientRect();
+      const dx = (event.clientX - canvasInteraction.startX) / Math.max(1, rect.width);
+      const dy = (event.clientY - canvasInteraction.startY) / Math.max(1, rect.height);
+      canvasInteraction.moved = canvasInteraction.moved || Math.abs(dx) + Math.abs(dy) > 0.003;
+      setViewport({
+        zoom: state.zoom,
+        panX: canvasInteraction.panX + dx,
+        panY: canvasInteraction.panY + dy,
+      });
+      return;
     }
+    const current = screenPoint(event.clientX, event.clientY);
+    canvasInteraction.current = current;
+    canvasInteraction.moved =
+      canvasInteraction.moved ||
+      Math.abs(current.x - canvasInteraction.start.x) +
+        Math.abs(current.y - canvasInteraction.start.y) >
+        0.008;
+    updateSelectionBox(canvasInteraction.start, current);
+  });
+
+  function endCanvasInteraction(event) {
+    if (!canvasInteraction || canvasInteraction.pointerId !== event.pointerId) return;
+    const interaction = canvasInteraction;
+    canvasInteraction = null;
+    elements.canvas.classList.remove("is-panning");
+    elements.canvas.releasePointerCapture?.(event.pointerId);
+    if (interaction.type === "pan") {
+      if (interaction.moved) markViewportChanged("Canvas view moved");
+      return;
+    }
+    elements.selectionBox.hidden = true;
+    if (!interaction.moved) {
+      if (!interaction.additive) {
+        clearSelection();
+        renderAll();
+      }
+      return;
+    }
+    const start = screenToWorld(interaction.start, viewport());
+    const end = screenToWorld(interaction.current, viewport());
+    const canvasRect = elements.canvas.getBoundingClientRect();
+    const inside = nodesInRect(state.nodes, {
+      x1: start.x,
+      y1: start.y,
+      x2: end.x,
+      y2: end.y,
+    }, {
+      halfWidth: 56 / Math.max(1, canvasRect.width) / state.zoom,
+      halfHeight: 46 / Math.max(1, canvasRect.height) / state.zoom,
+    });
+    const next = interaction.additive ? [...new Set([...selectedIds(), ...inside])] : inside;
+    setNodeSelection(next, inside.at(-1) || next[0] || null);
+    renderAll();
+  }
+
+  elements.canvas.addEventListener("pointerup", endCanvasInteraction);
+  elements.canvas.addEventListener("pointercancel", (event) => {
+    if (canvasInteraction?.pointerId !== event.pointerId) return;
+    canvasInteraction = null;
+    elements.canvas.classList.remove("is-panning");
+    elements.selectionBox.hidden = true;
+  });
+
+  elements.canvas.addEventListener(
+    "wheel",
+    (event) => {
+      const rect = elements.canvas.getBoundingClientRect();
+      event.preventDefault();
+      if (event.ctrlKey || event.metaKey) {
+        const anchor = screenPoint(event.clientX, event.clientY);
+        const nextZoom = state.zoom * Math.exp(-event.deltaY * 0.0025);
+        setViewport(zoomAt(viewport(), nextZoom, anchor));
+        markViewportChanged(`Canvas zoom set to ${Math.round(state.zoom * 100)}%`);
+        return;
+      }
+      setViewport({
+        zoom: state.zoom,
+        panX: state.panX - event.deltaX / Math.max(1, rect.width),
+        panY: state.panY - event.deltaY / Math.max(1, rect.height),
+      });
+      markViewportChanged("Canvas view moved");
+    },
+    { passive: false }
+  );
+
+  elements.minimap?.addEventListener("pointerdown", (event) => {
+    const rect = elements.minimap.getBoundingClientRect();
+    const world = {
+      x: clamp((event.clientX - rect.left) / Math.max(1, rect.width), 0, 1),
+      y: clamp((event.clientY - rect.top) / Math.max(1, rect.height), 0, 1),
+    };
+    setViewport({
+      zoom: state.zoom,
+      panX: -(world.x - 0.5) * state.zoom,
+      panY: -(world.y - 0.5) * state.zoom,
+    });
+    markViewportChanged("Canvas centred from the navigator");
   });
 
   elements.deleteButton.addEventListener("click", removeSelection);
+  elements.contextDeleteButton.addEventListener("click", removeSelection);
   elements.undoButton.addEventListener("click", undo);
   elements.redoButton.addEventListener("click", redo);
   elements.fitButton.addEventListener("click", fitArchitecture);
+  elements.fitSelectionButton.addEventListener("click", fitSelection);
+  elements.duplicateSelectionButton.addEventListener("click", duplicateSelection);
+  elements.alignRowButton.addEventListener("click", () =>
+    alignSelection("middle", "Selection aligned into a row")
+  );
+  elements.alignColumnButton.addEventListener("click", () =>
+    alignSelection("center", "Selection aligned into a column")
+  );
+  elements.distributeSelectionButton.addEventListener("click", distributeSelection);
+  elements.connectSelectionButton.addEventListener("click", () => {
+    const [nodeId] = selectedIds();
+    if (!nodeId) return;
+    setMode("connect");
+    connectSourceId = nodeId;
+    elements.canvasHint.textContent = "Now choose the destination service";
+    renderNodes();
+  });
+  elements.renameSelectionButton.addEventListener("click", () => {
+    const [nodeId] = selectedIds();
+    if (!nodeId) return;
+    const studio = elements.canvas.closest(".flow-studio");
+    if (studio.classList.contains("is-inspector-collapsed")) {
+      document.getElementById("flowInspectorToggle")?.click();
+    }
+    setInspectorTab("inspect");
+    global.requestAnimationFrame(() => {
+      elements.nodeName.focus();
+      elements.nodeName.select();
+    });
+  });
+  elements.lensButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      activeLens = ["build", "trust", "cost", "resilience"].includes(button.dataset.flowLens)
+        ? button.dataset.flowLens
+        : "build";
+      renderLens();
+      renderNodes();
+      renderConnections();
+    });
+  });
   elements.autoLayoutButton.addEventListener("click", autoLayoutArchitecture);
   elements.importButton.addEventListener("click", () => elements.importInput.click());
   elements.importInput.addEventListener("change", () => {
@@ -1774,26 +2438,34 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     button.addEventListener("click", () => applyTemplate(button.dataset.flowTemplate));
   });
 
-  elements.architectureName.addEventListener("input", () => {
-    state.name = elements.architectureName.value;
-    markUnsaved("Architecture renamed");
+  elements.architectureName.addEventListener("change", () => {
+    const name = elements.architectureName.value.trim() || "Untitled architecture";
+    if (name === state.name) return;
+    commit("Architecture renamed", () => {
+      state.name = name;
+    });
   });
   elements.region.addEventListener("change", () => {
-    state.region = elements.region.value;
-    markUnsaved(`Region changed to ${state.region}`);
+    const region = elements.region.value;
+    if (region === state.region) return;
+    commit(`Region changed to ${region}`, () => {
+      state.region = region;
+    });
   });
   elements.gridToggle.addEventListener("change", () => {
     state.grid = elements.gridToggle.checked;
     elements.canvas.classList.toggle("is-gridless", !state.grid);
-    markUnsaved(state.grid ? "Grid enabled" : "Grid hidden");
+    markViewportChanged(state.grid ? "Grid enabled" : "Grid hidden");
   });
   elements.zoom.addEventListener("change", () => {
-    state.zoom = Number(elements.zoom.value);
-    markUnsaved(`Zoom set to ${Math.round(state.zoom * 100)}%`);
-    renderNodes();
+    const nextZoom = Number(elements.zoom.value);
+    setViewport(zoomAt(viewport(), nextZoom, { x: 0.5, y: 0.5 }), {
+      message: `Canvas zoom set to ${Math.round(nextZoom * 100)}%`,
+      save: true,
+    });
   });
 
-  elements.nodeName.addEventListener("input", () =>
+  elements.nodeName.addEventListener("change", () =>
     updateSelectedNode("name", elements.nodeName.value)
   );
   elements.nodeEnvironment.addEventListener("change", () =>
@@ -1802,10 +2474,10 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
   elements.nodeCriticality.addEventListener("change", () =>
     updateSelectedNode("criticality", elements.nodeCriticality.value)
   );
-  elements.nodeNotes.addEventListener("input", () =>
+  elements.nodeNotes.addEventListener("change", () =>
     updateSelectedNode("notes", elements.nodeNotes.value)
   );
-  elements.connectionName.addEventListener("input", () =>
+  elements.connectionName.addEventListener("change", () =>
     updateSelectedConnection("label", elements.connectionName.value)
   );
   elements.connectionType.addEventListener("change", () =>
@@ -1824,18 +2496,106 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     const typing =
       target instanceof HTMLInputElement ||
       target instanceof HTMLTextAreaElement ||
-      target instanceof HTMLSelectElement;
+      target instanceof HTMLSelectElement ||
+      target?.isContentEditable;
     if (typing) {
       return;
     }
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+    const command = event.metaKey || event.ctrlKey;
+    const key = event.key.toLowerCase();
+    if (event.code === "Space" && !target?.closest?.("button, a, summary")) {
+      spacePressed = true;
+      elements.canvas.classList.add("is-space-pan");
+      event.preventDefault();
+      return;
+    }
+    if (command && key === "z") {
       event.preventDefault();
       event.shiftKey ? redo() : undo();
+      return;
     }
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+    if (command && key === "s") {
       event.preventDefault();
       saveArchitecture();
+      return;
     }
+    if (command && key === "a") {
+      event.preventDefault();
+      setMode("select");
+      setNodeSelection(
+        state.nodes.map((node) => node.id),
+        state.nodes[0]?.id || null
+      );
+      renderAll();
+      return;
+    }
+    if (command && key === "d") {
+      event.preventDefault();
+      duplicateSelection();
+      return;
+    }
+    if (command && key === "c") {
+      if (copySelection()) event.preventDefault();
+      return;
+    }
+    if (command && key === "v") {
+      if (pasteSelection()) event.preventDefault();
+      return;
+    }
+    if (!command && ["v", "c", "h"].includes(key)) {
+      event.preventDefault();
+      setMode(key === "c" ? "connect" : key === "h" ? "pan" : "select");
+      return;
+    }
+    if (!command && event.key === "0") {
+      event.preventDefault();
+      fitArchitecture();
+      return;
+    }
+    if (!command && event.key === "1") {
+      event.preventDefault();
+      setViewport({ zoom: 1, panX: 0, panY: 0 }, { message: "Canvas reset to 100%", save: true });
+      return;
+    }
+    if (!command && event.key === "/") {
+      event.preventDefault();
+      elements.iconSearch.focus();
+      elements.iconSearch.select();
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setMode("select");
+      clearSelection();
+      renderAll();
+      elements.canvas.focus();
+      return;
+    }
+    if (event.key === "F2" && selectedIds().length === 1) {
+      event.preventDefault();
+      elements.renameSelectionButton.click();
+      return;
+    }
+    if (["Delete", "Backspace"].includes(event.key)) {
+      event.preventDefault();
+      removeSelection();
+      return;
+    }
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
+      if (!selectedIds().length) return;
+      event.preventDefault();
+      const step = event.shiftKey ? 0.03 : 0.008;
+      nudgeSelection(
+        event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0,
+        event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0
+      );
+    }
+  });
+
+  global.addEventListener("keyup", (event) => {
+    if (event.code !== "Space") return;
+    spacePressed = false;
+    elements.canvas.classList.remove("is-space-pan");
   });
 
   global.addEventListener("resize", refreshLayout);
@@ -1846,6 +2606,7 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
 
   renderCategories();
   syncControls();
+  setMode("select");
   setInspectorTab(inspectorTab);
   if (!state.nodes.length) {
     applyTemplate("serverless", { initial: true });
@@ -1892,8 +2653,7 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     if (target.kind === "node" && target.id) {
       if (!state.nodes.some((node) => node.id === target.id)) return false;
       setMode("select");
-      selectedNodeId = target.id;
-      selectedConnectionId = null;
+      setNodeSelection([target.id], target.id);
       setInspectorTab("inspect");
       renderAll();
       global.requestAnimationFrame(() => {

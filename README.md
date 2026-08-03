@@ -45,6 +45,18 @@ of sections embedded in a long page.
 - A topology-first architecture lab: click or drag services onto the canvas, move nodes, draw
   directional trust paths, auto-layout, undo / redo, focus the canvas, and open either side panel
   only when it is useful.
+- **Professional canvas navigation** — cursor-centred zoom, trackpad panning, Space-drag and Pan
+  mode, fit-all, fit-selection, 100% reset, and an interactive minimap. View changes never rewrite
+  service coordinates or trigger a new design review.
+- **Multi-select and precision layout** — drag a marquee or Shift-click services, move them as one
+  group, align rows or columns, distribute spacing, nudge with arrow keys, copy / paste, duplicate,
+  and delete as one undoable operation.
+- **Direct connections** — drag the + handle between services, or drop it on empty canvas and pick a
+  service to create and connect in one step. The two-node Connect mode remains available for
+  keyboard workflows.
+- **Architecture lenses** — switch between Build, Trust, Cost, and Resilience without modifying the
+  diagram. Trust exposes unencrypted paths; the other lenses overlay planning cost, environment,
+  and criticality directly on services.
 - **Guided mode** is the beginner-friendly default. It keeps the Add → Connect → Analyze journey
   visible, starts with the inspector collapsed, and opens intelligence contextually when a node or
   path is selected.
@@ -92,6 +104,8 @@ of sections embedded in a long page.
   place on viewport entry (staggered, `prefers-reduced-motion`-aware, with a no-JS failsafe).
 - **Accessibility** — skip link, keyboard-operable nodes, visible focus rings, and full
   `prefers-reduced-motion` support (the SVG choreography freezes when motion is reduced).
+- **Editor shortcuts** — V / C / H switch tools, Command or Control+A/C/V/D manage selections,
+  arrows nudge, 0 fits the architecture, 1 resets the view, F2 renames, and Escape cancels.
 - Responsive page layouts for desktop, tablet, and mobile; wide diagrams intentionally scroll
   inside their canvases rather than forcing the whole page sideways.
 
@@ -142,6 +156,8 @@ bundles and minifies the app into `dist/client`.
 src/
   main.js              app entry — boots the workspaces, lazy-loads AWS Flow Studio
   flow-studio.js       AWS architecture canvas and domain state
+  canvas-viewport.js   pure zoom, pan, projection, and fit geometry
+  flow-selection-model.js pure marquee, alignment, distribution, and movement helpers
   aws-review-model.js  pure, explainable AWS readiness rules
   studio-shell.js      Guided/Pro experience and responsive panel controls
   network-lab.js       network canvas, scoring, persistence, and packet simulation
