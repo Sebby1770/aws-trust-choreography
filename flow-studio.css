@@ -1202,7 +1202,7 @@
   border: 1px dashed rgba(66, 214, 245, 0.26);
   border-radius: 5px;
   color: rgba(157, 210, 227, 0.62);
-  background: rgba(5, 18, 27, 0.24);
+  background: transparent;
   font-size: 0.58rem;
   font-weight: 750;
   text-transform: uppercase;

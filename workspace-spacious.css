@@ -315,7 +315,7 @@ body:is(.is-studio-view, .is-network-view)::before {
 /* --- AWS Studio ---------------------------------------------------------- */
 
 .flow-studio {
-  --flow-library-width: 336px;
+  --flow-library-width: 296px;
   --flow-panel: var(--editor-panel);
   --flow-panel-2: var(--editor-panel-raised);
   --flow-canvas: var(--editor-canvas);
@@ -1408,5 +1408,546 @@ body:is(.is-studio-view, .is-network-view)::before {
 @media (max-width: 420px) {
   .flow-library-filters {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --- AWS Studio: calm, canvas-first interface --------------------------- */
+
+.app-shell[data-active-view="studio"] .flow-studio-head {
+  position: relative;
+  z-index: 80;
+  grid-template-columns: minmax(170px, 1fr) auto auto;
+  gap: 0.55rem;
+  min-height: 50px;
+  padding: 0.35rem 0.55rem;
+  overflow: visible;
+}
+
+.flow-studio-brand h2 {
+  font-size: 0.84rem;
+  letter-spacing: -0.015em;
+}
+
+.flow-studio-brand h2::before {
+  width: 6px;
+  height: 6px;
+  margin-right: 0.42rem;
+  box-shadow: none;
+}
+
+.flow-studio-brand p,
+.flow-studio-head .flow-studio-meta {
+  display: none;
+}
+
+.studio-experience {
+  gap: 0.1rem;
+  justify-self: end;
+  padding: 2px;
+  border-radius: 8px;
+}
+
+.studio-experience button {
+  min-height: 28px;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.58rem;
+}
+
+.flow-toolbar {
+  gap: 0.28rem;
+  align-items: center;
+  justify-self: end;
+}
+
+.flow-toolbar-scroll {
+  flex: 0 1 auto;
+  gap: 0.22rem;
+  overflow: visible;
+}
+
+.flow-toolbar .flow-toolbar-scroll > button {
+  gap: 0.3rem;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0.28rem 0.46rem;
+  border-radius: 8px;
+  font-size: 0.61rem;
+}
+
+.flow-toolbar .flow-toolbar-scroll > :is(#flowUndoButton, #flowRedoButton) {
+  width: 32px;
+  padding-inline: 0;
+}
+
+.flow-toolbar svg,
+.flow-canvas-titlebar svg {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.flow-toolbar .flow-tool-label,
+.flow-toolbar .flow-focus-label {
+  color: currentColor;
+  font-size: 0.61rem;
+}
+
+.flow-toolbar .toolbar-divider {
+  align-self: center;
+  height: 18px;
+  margin: 0 0.08rem;
+}
+
+.flow-more-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.flow-more-menu summary,
+.flow-export-menu summary {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0.28rem 0.48rem;
+  border: 1px solid var(--editor-line);
+  border-radius: 8px;
+  color: var(--editor-muted);
+  background: var(--editor-panel-raised);
+  font-size: 0.6rem;
+  font-weight: 820;
+  list-style: none;
+  cursor: pointer;
+}
+
+.flow-more-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.flow-toolbar details summary:focus-visible {
+  outline: 2px solid var(--editor-focus);
+  outline-offset: 2px;
+}
+
+.flow-more-menu summary svg {
+  width: 16px;
+  height: 16px;
+}
+
+.flow-more-menu summary circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+.flow-more-menu[open] summary,
+.flow-more-menu:has([data-flow-mode="pan"].is-active) summary {
+  border-color: var(--editor-focus);
+  color: var(--editor-focus);
+  background: color-mix(in srgb, var(--editor-focus) 9%, var(--editor-panel));
+}
+
+.flow-more-actions {
+  position: absolute;
+  z-index: 70;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  display: grid;
+  width: 218px;
+  padding: 0.35rem;
+  border: 1px solid var(--editor-line);
+  border-radius: 11px;
+  color: var(--editor-ink);
+  background: var(--editor-panel);
+  box-shadow: 0 18px 45px var(--editor-shadow);
+}
+
+.flow-toolbar .flow-more-actions button {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 0.48rem;
+  align-items: center;
+  justify-items: start;
+  width: 100%;
+  min-height: 36px;
+  padding: 0.42rem 0.5rem;
+  border: 0;
+  border-radius: 7px;
+  color: var(--editor-muted);
+  background: transparent;
+  font-size: 0.62rem;
+  text-align: left;
+}
+
+.flow-toolbar .flow-more-actions button:hover,
+.flow-toolbar .flow-more-actions button.is-active {
+  color: var(--editor-ink);
+  background: color-mix(in srgb, var(--editor-focus) 8%, var(--editor-panel));
+}
+
+.flow-toolbar .flow-more-actions button.is-danger:not(:disabled):hover {
+  color: var(--editor-danger);
+  background: color-mix(in srgb, var(--editor-danger) 8%, var(--editor-panel));
+}
+
+.flow-toolbar .flow-more-actions button span {
+  color: currentColor;
+  font-size: 0.62rem;
+}
+
+.flow-more-actions #flowHelpButton {
+  border: 0;
+  border-radius: 7px;
+}
+
+.flow-more-actions #flowHelpButton span {
+  display: inline;
+}
+
+.flow-more-actions kbd {
+  color: var(--editor-dim);
+  background: transparent;
+  font:
+    750 0.52rem/1 ui-monospace,
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+}
+
+.flow-library {
+  grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
+}
+
+.flow-library-mobile-head {
+  min-height: 46px;
+  padding: 0.48rem 0.55rem;
+}
+
+.flow-library-mobile-head strong {
+  font-size: 0.68rem;
+}
+
+.flow-library-mobile-head small {
+  font-size: 0.51rem;
+}
+
+.flow-library-head-actions {
+  gap: 0.25rem !important;
+}
+
+.flow-library-head-actions kbd,
+.flow-library-mobile-head #flowLibraryClose {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  font-size: 0.57rem;
+}
+
+.flow-library-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.14rem;
+  padding: 0.34rem 0.4rem;
+  overflow: visible;
+}
+
+.flow-library-tabs button {
+  width: 100%;
+  min-height: 28px;
+  padding: 0.24rem 0.12rem;
+  overflow: hidden;
+  border-radius: 6px;
+  font-size: 0.6rem;
+  text-overflow: ellipsis;
+}
+
+.flow-library-filters {
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 0.34rem;
+  padding: 0.42rem 0.48rem;
+}
+
+.flow-library-filters :is(.flow-search, .flow-category) span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.flow-library-filters :is(input, select) {
+  min-height: 32px;
+  padding-block: 0.34rem;
+  border-radius: 8px;
+  font-size: 0.63rem;
+}
+
+.flow-recent {
+  padding: 0.42rem 0.48rem 0.46rem;
+}
+
+.flow-recent > div:first-child {
+  margin-bottom: 0.34rem;
+  font-size: 0.59rem;
+}
+
+.flow-recent small {
+  font-size: 0.55rem;
+}
+
+#flowRecentIcons {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-columns: auto;
+  grid-auto-flow: row;
+  gap: 0.3rem;
+  overflow: visible;
+  padding: 0;
+}
+
+.flow-recent-icon {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 27px auto;
+  gap: 0.22rem;
+  min-height: 52px;
+  padding: 0.27rem 0.16rem;
+  border-radius: 8px;
+  font-size: 0.56rem;
+  text-align: center;
+}
+
+.flow-recent-icon img {
+  width: 27px;
+  height: 27px;
+}
+
+.flow-recent-icon span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.flow-library-summary {
+  min-height: 32px;
+  padding: 0.42rem 0.5rem;
+  font-size: 0.61rem;
+}
+
+.flow-icon-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.32rem;
+  padding: 0.45rem;
+}
+
+.flow-icon-tile {
+  grid-template-rows: 34px minmax(2.2em, auto);
+  gap: 0.28rem;
+  min-height: 82px;
+  padding: 0.36rem 0.18rem;
+  border-radius: 8px;
+  font-size: 0.62rem;
+}
+
+.flow-icon-tile img {
+  width: 32px;
+  height: 32px;
+}
+
+@container (min-width: 340px) {
+  .flow-icon-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.flow-canvas-shell,
+.flow-studio[data-studio-experience="pro"] .flow-canvas-shell {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.flow-canvas-titlebar {
+  grid-template-areas: "library name hint template insights";
+  grid-template-columns: 30px minmax(180px, 290px) minmax(130px, 1fr) auto auto;
+  gap: 0.36rem;
+  min-height: 38px;
+  padding: 0.28rem 0.42rem;
+}
+
+.flow-studio[data-studio-experience="pro"] .flow-canvas-titlebar {
+  grid-template-areas: "library name sessions hint template insights";
+  grid-template-columns: 30px minmax(180px, 270px) auto minmax(110px, 1fr) auto auto;
+}
+
+#flowLibraryToggle {
+  grid-area: library;
+}
+
+#flowArchitectureName {
+  grid-area: name;
+  min-height: 30px;
+  padding-inline: 0.38rem;
+  border-color: transparent;
+  background: transparent;
+  font-size: 0.68rem;
+}
+
+#flowArchitectureName:hover,
+#flowArchitectureName:focus {
+  border-color: var(--editor-line);
+  background: var(--editor-canvas);
+}
+
+.studio-sessions {
+  grid-area: sessions;
+}
+
+#flowCanvasHint {
+  grid-area: hint;
+  text-align: left;
+}
+
+.flow-template-menu {
+  grid-area: template;
+}
+
+#flowInspectorToggleCompact {
+  grid-area: insights;
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0.3rem 0.48rem;
+  font-size: 0.58rem;
+}
+
+#flowLibraryToggle {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.flow-template-menu summary {
+  min-height: 30px;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.58rem;
+}
+
+.flow-studio .flow-zone-bands span,
+.flow-studio[data-studio-experience="guided"] .flow-zone-bands span {
+  border: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--editor-focus) 25%, transparent);
+  border-radius: 0;
+  color: color-mix(in srgb, var(--editor-focus) 70%, var(--editor-muted));
+  background: transparent;
+  box-shadow: none;
+}
+
+.flow-studio .flow-zone-bands span:nth-child(2) {
+  border-top-color: color-mix(in srgb, var(--editor-data) 24%, transparent);
+  color: var(--editor-data);
+}
+
+.flow-studio .flow-zone-bands span:nth-child(3) {
+  border-top-color: color-mix(in srgb, var(--editor-telemetry) 24%, transparent);
+  color: var(--editor-telemetry);
+}
+
+@media (max-width: 1050px) {
+  .app-shell[data-active-view="studio"] .flow-studio-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .flow-toolbar {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    width: 100%;
+    max-width: none;
+  }
+
+  .flow-toolbar-scroll {
+    flex: 1 1 auto;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 900px) {
+  #flowCanvasHint {
+    display: none;
+  }
+
+  .flow-canvas-titlebar {
+    grid-template-areas: "library name template insights";
+    grid-template-columns: 30px minmax(130px, 1fr) auto auto;
+  }
+
+  .flow-studio[data-studio-experience="pro"] .flow-canvas-titlebar {
+    grid-template-areas: "library name sessions template insights";
+    grid-template-columns: 30px minmax(130px, 1fr) auto auto auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .flow-toolbar button {
+    flex: 0 0 auto;
+  }
+
+  .flow-toolbar .flow-more-actions button {
+    width: 100%;
+  }
+
+  .flow-toolbar .flow-focus-label {
+    display: none;
+  }
+
+  .app-shell[data-active-view="studio"] .flow-library {
+    width: min(304px, calc(100vw - 1rem));
+  }
+}
+
+@media (max-width: 560px) {
+  .flow-toolbar .flow-tool-label,
+  .flow-more-menu summary span,
+  .flow-export-menu summary :is(.flow-export-label, .flow-export-caret) {
+    display: none;
+  }
+
+  .flow-export-menu summary {
+    width: 32px;
+    padding-inline: 0;
+  }
+
+  .flow-canvas-titlebar,
+  .flow-studio[data-studio-experience="pro"] .flow-canvas-titlebar {
+    grid-template-areas: "library name template insights";
+    grid-template-columns: 30px minmax(100px, 1fr) auto auto;
+  }
+
+  .studio-sessions {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .flow-toolbar-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .flow-library-filters {
+    grid-template-columns: minmax(0, 1fr) 104px;
+  }
+
+  .flow-library-summary a {
+    display: none;
   }
 }

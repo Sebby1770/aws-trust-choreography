@@ -2400,7 +2400,7 @@ export function initFlowStudio(iconCatalog, iconCatalogMeta) {
     if (!nodeId) return;
     const studio = elements.canvas.closest(".flow-studio");
     if (studio.classList.contains("is-inspector-collapsed")) {
-      document.getElementById("flowInspectorToggle")?.click();
+      document.getElementById("flowInspectorToggleCompact")?.click();
     }
     setInspectorTab("inspect");
     global.requestAnimationFrame(() => {

@@ -605,7 +605,7 @@ body.is-network-view {
 
 .flow-studio[data-studio-experience="guided"] .flow-zone-bands span {
   color: rgba(188, 222, 233, 0.72);
-  background: rgba(5, 18, 27, 0.42);
+  background: transparent;
 }
 
 #flowCanvasHint {

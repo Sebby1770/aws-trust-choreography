@@ -127,6 +127,20 @@ describe("AWS Flow Studio professional canvas interactions", () => {
     expect(firstIcon.querySelector("span").textContent).not.toMatch(/^(Amazon|AWS) /);
   });
 
+  it("keeps the primary toolbar concise and groups secondary canvas tools", () => {
+    const primary = document.querySelector(".flow-toolbar-scroll");
+    const more = document.querySelector(".flow-more-menu");
+
+    expect(primary.querySelectorAll("[data-flow-mode]")).toHaveLength(2);
+    expect(primary.querySelector('[data-flow-mode="select"]')).not.toBeNull();
+    expect(primary.querySelector('[data-flow-mode="connect"]')).not.toBeNull();
+    expect(more.querySelector('[data-flow-mode="pan"]')).not.toBeNull();
+    expect(more.querySelector("#flowAutoLayoutButton")).not.toBeNull();
+    expect(more.querySelector("#flowDeleteButton")).not.toBeNull();
+    expect(document.querySelector("#flowInspectorToggle")).toBeNull();
+    expect(document.querySelectorAll('[aria-controls="flowInspector"]')).toHaveLength(1);
+  });
+
   it("creates a trust path by dragging a node connection handle", () => {
     const studio = initFlowStudio(AWS_ICON_CATALOG, AWS_ICON_CATALOG_META);
     const initial = studio.getState();

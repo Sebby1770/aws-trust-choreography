@@ -741,62 +741,46 @@
               >
                 Pro
               </button>
-              <button id="flowHelpButton" type="button" title="How to use AWS Flow Studio">
-                ? <span>Help</span>
-              </button>
             </div>
             <div class="flow-toolbar" role="toolbar" aria-label="Flow editor tools">
               <div class="flow-toolbar-scroll">
-                <span class="flow-toolbar-label">Canvas</span>
                 <button
                   class="is-active"
                   type="button"
                   data-flow-mode="select"
                   title="Select and move nodes"
+                  aria-label="Select and move nodes"
                 >
-                  <span aria-hidden="true">&#8598;</span>Select
-                </button>
-                <button type="button" data-flow-mode="connect" title="Connect two nodes">
-                  <span aria-hidden="true">&#8644;</span>Connect
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="m5 3 13 8-6 2-3 6z" />
+                  </svg>
+                  <span class="flow-tool-label">Select</span>
                 </button>
                 <button
                   type="button"
-                  data-flow-mode="pan"
-                  title="Pan the canvas (H or hold Space)"
-                  aria-keyshortcuts="H"
+                  data-flow-mode="connect"
+                  title="Connect two nodes"
+                  aria-label="Connect two nodes"
                 >
-                  <span aria-hidden="true">&#9995;</span>Pan
-                </button>
-                <button
-                  id="flowAutoLayoutButton"
-                  type="button"
-                  title="Automatically arrange the architecture"
-                >
-                  <span aria-hidden="true">&#8285;</span>Auto layout
-                </button>
-                <button
-                  id="flowDeleteButton"
-                  type="button"
-                  title="Delete the selected node or path"
-                >
-                  <span aria-hidden="true">&#215;</span>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="12" r="3" />
+                    <path d="M9 12h6" />
+                  </svg>
+                  <span class="flow-tool-label">Connect</span>
                 </button>
                 <span class="toolbar-divider" aria-hidden="true"></span>
-                <button id="flowUndoButton" type="button" title="Undo">
-                  <span aria-hidden="true">&#8630;</span>
+                <button id="flowUndoButton" type="button" title="Undo" aria-label="Undo">
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M9 7 5 11l4 4" />
+                    <path d="M5 11h8a6 6 0 0 1 6 6" />
+                  </svg>
                 </button>
-                <button id="flowRedoButton" type="button" title="Redo">
-                  <span aria-hidden="true">&#8631;</span>
-                </button>
-                <button
-                  id="flowInspectorToggle"
-                  type="button"
-                  aria-pressed="false"
-                  aria-controls="flowInspector"
-                  aria-expanded="true"
-                  title="Hide or show architecture intelligence"
-                >
-                  <span aria-hidden="true">◫</span>Insights
+                <button id="flowRedoButton" type="button" title="Redo" aria-label="Redo">
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="m15 7 4 4-4 4" />
+                    <path d="M19 11h-8a6 6 0 0 0-6 6" />
+                  </svg>
                 </button>
                 <button
                   id="flowFocusButton"
@@ -804,12 +788,78 @@
                   aria-pressed="false"
                   aria-keyshortcuts="F"
                   title="Focus on the canvas (F)"
+                  aria-label="Focus on the canvas"
                 >
-                  <span aria-hidden="true">⛶</span>Focus canvas
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4" />
+                  </svg>
+                  <span class="flow-focus-label">Focus</span>
                 </button>
               </div>
+              <details class="flow-more-menu">
+                <summary title="More canvas tools">
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <circle cx="5" cy="12" r="1" />
+                    <circle cx="12" cy="12" r="1" />
+                    <circle cx="19" cy="12" r="1" />
+                  </svg>
+                  <span>More</span>
+                </summary>
+                <div class="flow-more-actions">
+                  <button
+                    type="button"
+                    data-flow-mode="pan"
+                    title="Pan the canvas (H or hold Space)"
+                    aria-keyshortcuts="H"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <path
+                        d="M8 11V7a2 2 0 0 1 4 0v4-6a2 2 0 0 1 4 0v6-4a2 2 0 0 1 4 0v7c0 4-3 7-7 7h-1c-3 0-5-1-7-4l-2-3a2 2 0 0 1 3-2l2 2"
+                      />
+                    </svg>
+                    <span>Pan canvas</span><kbd>H</kbd>
+                  </button>
+                  <button
+                    id="flowAutoLayoutButton"
+                    type="button"
+                    title="Automatically arrange the architecture"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <rect x="3" y="4" width="6" height="6" rx="1" />
+                      <rect x="15" y="4" width="6" height="6" rx="1" />
+                      <rect x="9" y="15" width="6" height="6" rx="1" />
+                      <path d="M6 10v2h12v-2M12 12v3" />
+                    </svg>
+                    <span>Auto arrange</span>
+                  </button>
+                  <button
+                    id="flowDeleteButton"
+                    class="is-danger"
+                    type="button"
+                    title="Delete the selected node or path"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5" />
+                    </svg>
+                    <span>Delete selection</span><kbd>⌫</kbd>
+                  </button>
+                  <button id="flowHelpButton" type="button" title="How to use AWS Flow Studio">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M9.7 9a2.4 2.4 0 1 1 3.8 2c-.9.6-1.5 1.1-1.5 2.3M12 17h.01" />
+                    </svg>
+                    <span>Studio help</span>
+                  </button>
+                </div>
+              </details>
               <details class="flow-export-menu">
-                <summary>Export <span aria-hidden="true">▾</span></summary>
+                <summary title="Import, save, or export architecture files">
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M12 3v12M8 11l4 4 4-4M5 20h14" />
+                  </svg>
+                  <span class="flow-export-label">Export</span>
+                  <span class="flow-export-caret" aria-hidden="true">▾</span>
+                </summary>
                 <div class="flow-export-actions">
                   <button id="flowImportButton" type="button" title="Import architecture JSON">
                     <span aria-hidden="true">&#8679;</span>Import JSON
@@ -866,9 +916,9 @@
                 aria-label="Resize AWS component library"
                 aria-controls="flowLibrary"
                 aria-orientation="vertical"
-                aria-valuemin="288"
-                aria-valuemax="460"
-                aria-valuenow="336"
+                aria-valuemin="264"
+                aria-valuemax="380"
+                aria-valuenow="296"
                 tabindex="0"
                 title="Drag to resize · double-click to reset"
               ></div>
@@ -889,7 +939,7 @@
                   aria-controls="flowIconGrid"
                   data-icon-type="service"
                 >
-                  Services
+                  Service
                 </button>
                 <button
                   type="button"
@@ -897,7 +947,7 @@
                   aria-controls="flowIconGrid"
                   data-icon-type="resource"
                 >
-                  Resources
+                  Resource
                 </button>
                 <button
                   type="button"
@@ -905,7 +955,7 @@
                   aria-controls="flowIconGrid"
                   data-icon-type="group"
                 >
-                  Groups
+                  Group
                 </button>
                 <button
                   type="button"
@@ -913,7 +963,7 @@
                   aria-controls="flowIconGrid"
                   data-icon-type="category"
                 >
-                  Categories
+                  Category
                 </button>
               </div>
               <div class="flow-library-filters">
@@ -950,12 +1000,6 @@
             </aside>
 
             <section class="flow-canvas-shell" aria-label="Architecture canvas">
-              <div class="flow-guidance" aria-label="Guided workflow">
-                <span><i>1</i><strong>Add</strong> a service from the library</span>
-                <span><i>2</i><strong>Connect</strong> the trust path</span>
-                <span><i>3</i><strong>Analyze</strong> and rehearse failure</span>
-                <small>Shift-click or drag to select many. Hold Space to pan.</small>
-              </div>
               <div class="flow-canvas-titlebar">
                 <button
                   id="flowLibraryToggle"
@@ -965,9 +1009,12 @@
                   aria-controls="flowLibrary"
                   aria-expanded="true"
                 >
-                  &#8249;
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <path d="M9 4v16M13 9h5M13 13h5" />
+                  </svg>
                 </button>
-                <label for="flowArchitectureName">Architecture</label>
+                <label class="visually-hidden" for="flowArchitectureName">Architecture name</label>
                 <input
                   id="flowArchitectureName"
                   type="text"
@@ -998,7 +1045,7 @@
                   Choose a service, place it, then connect its trust path.
                 </span>
                 <details class="flow-template-menu">
-                  <summary>Start from a template <span aria-hidden="true">▾</span></summary>
+                  <summary>Templates <span aria-hidden="true">▾</span></summary>
                   <div class="flow-templates" aria-label="Architecture templates">
                     <button
                       type="button"
@@ -1046,7 +1093,10 @@
                   aria-expanded="true"
                   title="Toggle architecture intelligence"
                 >
-                  Insights ›
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M4 19V9M10 19V5M16 19v-7M22 19V8" />
+                  </svg>
+                  <span>Insights</span>
                 </button>
               </div>
               <div

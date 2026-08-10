@@ -20,11 +20,13 @@ describe("progressive Flow Studio shell", () => {
           <div class="flow-studio" data-studio-experience="guided">
             <button data-studio-experience="guided"></button>
             <button data-studio-experience="pro"></button>
-            <button id="flowHelpButton"></button>
-            <button id="flowInspectorToggle"></button>
             <button id="flowInspectorToggleCompact"></button>
             <button id="flowFocusButton"></button>
             <button id="flowLibraryToggle"></button>
+            <details class="flow-more-menu" open>
+              <summary>More</summary>
+              <div class="flow-more-actions"><button id="flowHelpButton"></button></div>
+            </details>
             <aside class="flow-library">
               <div id="flowLibraryResize" tabindex="0"></div>
             </aside>
@@ -86,9 +88,9 @@ describe("progressive Flow Studio shell", () => {
     );
 
     const stored = JSON.parse(localStorage.getItem("trust-choreography:studio-ui:v1"));
-    expect(studio.style.getPropertyValue("--flow-library-width")).toBe("352px");
-    expect(resize.getAttribute("aria-valuenow")).toBe("352");
-    expect(stored.libraryWidth).toBe(352);
+    expect(studio.style.getPropertyValue("--flow-library-width")).toBe("312px");
+    expect(resize.getAttribute("aria-valuenow")).toBe("312");
+    expect(stored.libraryWidth).toBe(312);
 
     resize.dispatchEvent(
       new window.MouseEvent("pointerdown", { bubbles: true, button: 0, clientX: 200 })
@@ -96,6 +98,43 @@ describe("progressive Flow Studio shell", () => {
     expect(studio.classList.contains("is-resizing-library")).toBe(true);
     resize.dispatchEvent(new window.Event("lostpointercapture"));
     expect(studio.classList.contains("is-resizing-library")).toBe(false);
+  });
+
+  it("resets an old oversized library preference to the compact default", () => {
+    localStorage.setItem(
+      "trust-choreography:studio-ui:v1",
+      JSON.stringify({ experience: "guided", inspectorCollapsed: true, libraryWidth: 460 })
+    );
+
+    initStudioShell();
+
+    const studio = document.querySelector(".flow-studio");
+    const resize = document.querySelector("#flowLibraryResize");
+    expect(studio.style.getPropertyValue("--flow-library-width")).toBe("296px");
+    expect(resize.getAttribute("aria-valuenow")).toBe("296");
+  });
+
+  it("uses the single compact Insights control to open the inspector", () => {
+    initStudioShell();
+    const studio = document.querySelector(".flow-studio");
+    const toggle = document.querySelector("#flowInspectorToggleCompact");
+
+    toggle.click();
+
+    expect(studio.classList.contains("is-inspector-collapsed")).toBe(false);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("closes the More menu after a secondary action is chosen", () => {
+    initStudioShell();
+    const more = document.querySelector(".flow-more-menu");
+    const action = document.querySelector("#flowHelpButton");
+    action.focus();
+
+    action.click();
+
+    expect(more.open).toBe(false);
+    expect(document.activeElement).toBe(document.querySelector(".flow-more-menu summary"));
   });
 
   it("marks full-screen editor views on the body", () => {

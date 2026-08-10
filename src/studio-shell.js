@@ -6,9 +6,9 @@
  */
 
 const STORAGE_KEY = "trust-choreography:studio-ui:v1";
-const LIBRARY_WIDTH_MIN = 288;
-const LIBRARY_WIDTH_MAX = 460;
-const LIBRARY_WIDTH_DEFAULT = 336;
+const LIBRARY_WIDTH_MIN = 264;
+const LIBRARY_WIDTH_MAX = 380;
+const LIBRARY_WIDTH_DEFAULT = 296;
 
 function normalizeLibraryWidth(value) {
   const width = Number(value);
@@ -72,7 +72,11 @@ export function initStudioShell() {
   let activeView = shell?.dataset.activeView || "home";
   let workspacePreferenceSet = preferences.workspaceChromePreferenceSet === true;
   let workspaceMaximised = workspacePreferenceSet ? Boolean(preferences.workspaceMaximised) : true;
-  let libraryWidth = normalizeLibraryWidth(preferences.libraryWidth);
+  const storedLibraryWidth = Number(preferences.libraryWidth);
+  let libraryWidth =
+    Number.isFinite(storedLibraryWidth) && storedLibraryWidth > LIBRARY_WIDTH_MAX
+      ? LIBRARY_WIDTH_DEFAULT
+      : normalizeLibraryWidth(preferences.libraryWidth);
 
   function refreshLayout() {
     window.requestAnimationFrame(() => window.AWSFlowStudio?.refreshLayout?.());
@@ -291,6 +295,12 @@ export function initStudioShell() {
     }
     if (target.closest(".flow-export-actions button")) {
       target.closest(".flow-export-menu")?.removeAttribute("open");
+    }
+    if (target.closest(".flow-more-actions button")) {
+      const menu = target.closest(".flow-more-menu");
+      const restoreFocus = menu?.contains(document.activeElement);
+      menu?.removeAttribute("open");
+      if (restoreFocus) menu?.querySelector("summary")?.focus();
     }
   });
 
