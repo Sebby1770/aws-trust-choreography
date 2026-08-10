@@ -1,0 +1,1412 @@
+/* ========================================================================== */
+/* Spacious editor theme — warm paper surfaces with canvas-first proportions. */
+/* ========================================================================== */
+
+:root {
+  --editor-shell: #090d0e;
+  --editor-panel: #101617;
+  --editor-panel-raised: #171e1f;
+  --editor-canvas: #0c1315;
+  --editor-ink: #f5f1e8;
+  --editor-muted: #a7aaa4;
+  --editor-dim: #767d79;
+  --editor-line: rgba(245, 241, 232, 0.14);
+  --editor-line-strong: rgba(245, 241, 232, 0.25);
+  --editor-grid: rgba(220, 232, 226, 0.07);
+  --editor-focus: #62d7e3;
+  --editor-path: #a9b7b7;
+  --editor-data: #6dd2a0;
+  --editor-telemetry: #ad93ef;
+  --editor-danger: #ff756b;
+  --editor-warning: #f5b65b;
+  --editor-aws: #ff9c42;
+  --editor-shadow: rgba(0, 0, 0, 0.38);
+}
+
+:root[data-theme="light"] {
+  --editor-shell: #fbf7ef;
+  --editor-panel: #fffdf8;
+  --editor-panel-raised: #f8f1e7;
+  --editor-canvas: #fffdf9;
+  --editor-ink: #25231f;
+  --editor-muted: #69645b;
+  --editor-dim: #8b8378;
+  --editor-line: #d8d0c3;
+  --editor-line-strong: #bdb2a2;
+  --editor-grid: rgba(83, 75, 65, 0.09);
+  --editor-focus: #006d7a;
+  --editor-path: #566971;
+  --editor-data: #147a52;
+  --editor-telemetry: #6a4fb3;
+  --editor-danger: #b42318;
+  --editor-warning: #985a00;
+  --editor-aws: #9c4a00;
+  --editor-shadow: rgba(57, 45, 28, 0.15);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --editor-shell: #fbf7ef;
+    --editor-panel: #fffdf8;
+    --editor-panel-raised: #f8f1e7;
+    --editor-canvas: #fffdf9;
+    --editor-ink: #25231f;
+    --editor-muted: #69645b;
+    --editor-dim: #8b8378;
+    --editor-line: #d8d0c3;
+    --editor-line-strong: #bdb2a2;
+    --editor-grid: rgba(83, 75, 65, 0.09);
+    --editor-focus: #006d7a;
+    --editor-path: #566971;
+    --editor-data: #147a52;
+    --editor-telemetry: #6a4fb3;
+    --editor-danger: #b42318;
+    --editor-warning: #985a00;
+    --editor-aws: #9c4a00;
+    --editor-shadow: rgba(57, 45, 28, 0.15);
+  }
+}
+
+:root[data-theme="light"] :is(.flow-studio, .network-lab) {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] :is(.flow-studio, .network-lab) {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) :is(.flow-studio, .network-lab) {
+    color-scheme: light;
+  }
+}
+
+body:is(.is-studio-view, .is-network-view) {
+  background: var(--editor-shell);
+}
+
+body:is(.is-studio-view, .is-network-view)::before {
+  display: none;
+}
+
+.app-shell[data-active-view="studio"],
+.app-shell[data-active-view="network"] {
+  gap: 0.3rem;
+  padding: 0.3rem;
+  background: var(--editor-shell);
+}
+
+.app-shell[data-active-view="studio"] .site-header,
+.app-shell[data-active-view="network"] .site-header {
+  min-height: 52px;
+}
+
+/* --- Shared editor chrome ------------------------------------------------ */
+
+.flow-studio,
+.network-lab {
+  --bg: var(--editor-shell);
+  --surface: var(--editor-panel);
+  --surface-2: var(--editor-panel-raised);
+  --surface-3: var(--editor-panel-raised);
+  --text: var(--editor-ink);
+  --muted: var(--editor-muted);
+  --dim: var(--editor-dim);
+  --border: var(--editor-line);
+  --shadow: var(--editor-shadow);
+  color: var(--editor-ink);
+  border-color: var(--editor-line);
+  background: var(--editor-shell);
+}
+
+.app-shell[data-active-view="studio"] .flow-studio,
+.app-shell[data-active-view="network"] .network-lab {
+  box-shadow: 0 18px 55px var(--editor-shadow);
+}
+
+.app-shell[data-active-view="studio"] .flow-studio {
+  border-color: transparent;
+  background: var(--editor-canvas);
+  box-shadow: none;
+}
+
+.app-shell.is-workspace-maximised[data-active-view="studio"] .flow-studio {
+  border-radius: 0;
+}
+
+.app-shell[data-active-view="studio"] .flow-studio-head,
+.app-shell[data-active-view="network"] .network-lab-head {
+  min-height: 54px;
+  padding-block: 0.42rem;
+  border-color: var(--editor-line);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--editor-aws) 7%, transparent), transparent 32%),
+    var(--editor-panel);
+}
+
+.flow-studio-brand h2,
+#flowStudioTitle {
+  color: var(--editor-ink);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+:is(.flow-studio-brand, .network-lab-brand) p,
+:is(.flow-studio-meta, .network-lab-meta) {
+  color: var(--editor-muted);
+}
+
+:is(.flow-studio-meta, .network-lab-meta) strong {
+  color: var(--editor-ink);
+}
+
+.studio-experience,
+.flow-toolbar button,
+.flow-export-menu summary,
+.network-toolbar > button,
+.network-export-menu summary {
+  border-color: var(--editor-line);
+  color: var(--editor-muted);
+  background: var(--editor-panel-raised);
+}
+
+.studio-experience {
+  padding: 0.15rem;
+  background: var(--editor-panel-raised);
+}
+
+.studio-experience button {
+  min-height: 30px;
+  color: var(--editor-muted);
+}
+
+.studio-experience button:hover,
+.studio-experience button.is-active {
+  color: var(--editor-panel);
+  background: var(--editor-ink);
+}
+
+.flow-toolbar button:hover,
+.flow-toolbar button.is-active,
+.network-toolbar > button:hover,
+.network-toolbar > button.network-is-active,
+.network-toolbar > button[aria-pressed="true"],
+.network-toolbar-scroll > button:hover,
+.network-toolbar-scroll > button.network-is-active,
+.network-toolbar-scroll > button[aria-pressed="true"],
+.network-export-menu summary:hover {
+  border-color: var(--editor-focus);
+  color: var(--editor-focus);
+  background: color-mix(in srgb, var(--editor-focus) 9%, var(--editor-panel));
+}
+
+:is(.flow-studio, .network-lab) .toolbar-divider {
+  background: var(--editor-line);
+}
+
+.flow-toolbar,
+.network-toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow: visible;
+}
+
+.flow-toolbar-scroll,
+.network-toolbar-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 0.3rem;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.flow-toolbar-scroll::-webkit-scrollbar,
+.network-toolbar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.flow-toolbar-scroll > button,
+.network-toolbar-scroll > button,
+.flow-toolbar > details,
+.network-toolbar > details {
+  flex: 0 0 auto;
+}
+
+.network-toolbar-scroll > button {
+  display: inline-flex;
+  gap: 0.38rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0.36rem 0.58rem;
+  border: 1px solid var(--editor-line);
+  border-radius: 9px;
+  color: var(--editor-muted);
+  background: var(--editor-panel-raised);
+  font-size: 0.66rem;
+  font-weight: 850;
+}
+
+.flow-export-actions,
+.flow-template-menu .flow-templates,
+.network-export-menu > div {
+  border-color: var(--editor-line);
+  color: var(--editor-ink);
+  background: var(--editor-panel);
+  box-shadow: 0 18px 45px var(--editor-shadow);
+}
+
+.flow-export-actions button,
+.network-export-menu > div button,
+.network-export-menu button {
+  color: var(--editor-muted);
+  background: transparent;
+}
+
+.flow-export-actions button:hover,
+.network-export-menu > div button:hover,
+.network-export-menu button:hover {
+  color: var(--editor-ink);
+  background: color-mix(in srgb, var(--editor-focus) 7%, var(--editor-panel));
+}
+
+@media (min-width: 1051px) {
+  .app-shell[data-active-view="studio"] .flow-studio-head {
+    grid-template-columns: minmax(190px, auto) minmax(120px, 0.7fr) auto minmax(0, auto);
+  }
+
+  .app-shell[data-active-view="network"] .network-lab-head {
+    grid-template-columns: minmax(210px, auto) minmax(120px, 1fr) minmax(0, auto);
+  }
+
+  .flow-toolbar,
+  .network-toolbar {
+    grid-column: auto;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    min-width: 0;
+    padding-bottom: 0;
+    overflow: visible;
+  }
+}
+
+@media (min-width: 1051px) and (max-width: 1380px) {
+  :is(.flow-studio-meta, .network-lab-meta),
+  :is(.flow-toolbar-label, .network-toolbar-label),
+  :is(.flow-studio-brand, .network-lab-brand) p {
+    display: none;
+  }
+
+  .app-shell[data-active-view="studio"] .flow-studio-head {
+    grid-template-columns: minmax(170px, auto) auto minmax(0, 1fr);
+  }
+
+  .app-shell[data-active-view="network"] .network-lab-head {
+    grid-template-columns: minmax(190px, auto) minmax(0, 1fr);
+  }
+}
+
+/* --- AWS Studio ---------------------------------------------------------- */
+
+.flow-studio {
+  --flow-library-width: 336px;
+  --flow-panel: var(--editor-panel);
+  --flow-panel-2: var(--editor-panel-raised);
+  --flow-canvas: var(--editor-canvas);
+  --flow-line: var(--editor-line);
+  --flow-cyan: var(--editor-focus);
+  --cyan: var(--editor-focus);
+  --orange: var(--editor-aws);
+  --green: var(--editor-data);
+  --amber: var(--editor-warning);
+  --danger: var(--editor-danger);
+}
+
+.flow-library {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
+  container-type: inline-size;
+  overflow: visible;
+  background: var(--editor-panel);
+}
+
+.flow-library-mobile-head {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 58px;
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--editor-line);
+  background: var(--editor-panel);
+}
+
+.flow-library-mobile-head > div:first-child {
+  display: grid;
+  gap: 0.14rem;
+  min-width: 0;
+}
+
+.flow-library-mobile-head strong {
+  color: var(--editor-ink);
+  font-size: 0.76rem;
+  letter-spacing: -0.01em;
+}
+
+.flow-library-mobile-head small {
+  color: var(--editor-muted);
+  font-size: 0.58rem;
+}
+
+.flow-library-head-actions {
+  display: flex !important;
+  gap: 0.38rem !important;
+  align-items: center;
+}
+
+.flow-library-head-actions kbd {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--editor-line);
+  border-radius: 8px;
+  color: var(--editor-muted);
+  background: var(--editor-panel-raised);
+  font:
+    750 0.62rem/1 ui-monospace,
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+}
+
+.flow-library-mobile-head #flowLibraryClose {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--editor-line);
+  border-radius: 8px;
+  color: var(--editor-muted);
+  background: var(--editor-panel-raised);
+}
+
+.flow-library-mobile-head #flowLibraryClose:hover,
+.flow-library-mobile-head #flowLibraryClose:focus-visible {
+  border-color: var(--editor-focus);
+  color: var(--editor-focus);
+  outline: none;
+}
+
+.flow-library-resize {
+  position: absolute;
+  z-index: 52;
+  top: 0;
+  right: -5px;
+  bottom: 0;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.flow-library-resize::after {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  bottom: 0;
+  width: 1px;
+  content: "";
+  background: var(--editor-line);
+  transition:
+    width 140ms ease,
+    background 140ms ease;
+}
+
+.flow-library-resize:hover::after,
+.flow-library-resize:focus-visible::after,
+.flow-studio.is-resizing-library .flow-library-resize::after {
+  width: 2px;
+  background: var(--editor-focus);
+}
+
+.flow-library-resize:focus-visible {
+  outline: none;
+}
+
+.flow-studio.is-resizing-library,
+.flow-studio.is-resizing-library * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+.flow-library-tabs {
+  display: flex;
+  gap: 0.28rem;
+  padding: 0.5rem 0.65rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--editor-line);
+  background: var(--editor-panel);
+  scrollbar-width: none;
+}
+
+.flow-library-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.flow-library-tabs button {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0.38rem 0.62rem;
+  overflow: visible;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.flow-library-tabs button:hover,
+.flow-library-tabs button.is-active {
+  border-color: color-mix(in srgb, var(--editor-aws) 35%, var(--editor-line));
+}
+
+.flow-library-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(112px, 0.82fr);
+  gap: 0.5rem;
+  padding: 0.65rem 0.7rem 0.7rem;
+  border-bottom: 1px solid var(--editor-line);
+}
+
+.flow-library-filters :is(.flow-search, .flow-category) {
+  min-width: 0;
+  padding: 0;
+}
+
+.flow-library-filters :is(.flow-search, .flow-category) span {
+  color: var(--editor-muted);
+  font-size: 0.56rem;
+  letter-spacing: 0.04em;
+}
+
+.flow-library-filters :is(input, select) {
+  min-width: 0;
+  min-height: 36px;
+  border-radius: 9px;
+  font-size: 0.67rem;
+}
+
+.flow-recent {
+  padding: 0.65rem 0.7rem 0.7rem;
+  background: var(--editor-panel);
+}
+
+#flowRecentIcons {
+  grid-template-columns: none;
+  grid-auto-columns: minmax(122px, 1fr);
+  grid-auto-flow: column;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding-bottom: 0.15rem;
+  scrollbar-color: var(--editor-line-strong) transparent;
+}
+
+.flow-recent-icon {
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 0.45rem;
+  min-height: 54px;
+  padding: 0.38rem 0.45rem;
+  border: 1px solid var(--editor-line);
+  border-radius: 10px;
+  text-align: left;
+}
+
+.flow-recent-icon img {
+  width: 32px;
+  height: 32px;
+}
+
+.flow-recent-icon span {
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.flow-library-summary {
+  min-height: 38px;
+  padding: 0.55rem 0.72rem;
+  color: var(--editor-muted);
+  background: var(--editor-panel);
+}
+
+.flow-library-summary a,
+.flow-recent small {
+  color: var(--editor-focus);
+}
+
+.flow-recent > div:first-child {
+  color: var(--editor-muted);
+}
+
+.flow-icon-grid {
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 0.5rem;
+  padding: 0.65rem;
+  background: var(--editor-panel);
+}
+
+.flow-icon-tile {
+  grid-template-rows: 46px minmax(2.5em, auto);
+  gap: 0.42rem;
+  min-height: 100px;
+  padding: 0.55rem 0.38rem;
+  border: 1px solid var(--editor-line);
+  border-radius: 11px;
+  color: var(--editor-muted);
+  background: var(--editor-panel);
+  font-size: 0.66rem;
+  line-height: 1.2;
+}
+
+.flow-icon-tile img {
+  width: 42px;
+  height: 42px;
+}
+
+.flow-icon-tile span {
+  -webkit-line-clamp: 2;
+}
+
+.flow-icon-tile:hover,
+.flow-icon-tile.is-selected {
+  border-color: color-mix(in srgb, var(--editor-focus) 58%, var(--editor-line));
+  background: color-mix(in srgb, var(--editor-focus) 5%, var(--editor-panel));
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--editor-shadow) 42%, transparent);
+}
+
+.flow-no-icons {
+  color: var(--editor-muted);
+  background: var(--editor-panel);
+}
+
+.flow-library,
+.flow-inspector,
+.flow-canvas-shell,
+.flow-canvas-titlebar,
+.flow-statusbar,
+.flow-simulation {
+  border-color: var(--editor-line);
+  background: var(--editor-panel);
+}
+
+.flow-guidance {
+  min-height: 32px;
+  padding-block: 0.25rem;
+  border-color: var(--editor-line);
+  color: var(--editor-muted);
+  background: var(--editor-panel-raised);
+}
+
+.flow-guidance i {
+  width: 18px;
+  height: 18px;
+  color: var(--editor-panel);
+  background: var(--editor-focus);
+}
+
+.flow-guidance strong {
+  color: var(--editor-ink);
+}
+
+.flow-guidance small,
+#flowCanvasHint {
+  color: var(--editor-dim);
+}
+
+.flow-canvas-titlebar {
+  min-height: 40px;
+}
+
+#flowLibraryToggle,
+#flowInspectorToggleCompact {
+  border-color: var(--editor-line);
+  color: var(--editor-muted);
+  background: var(--editor-panel-raised);
+}
+
+.flow-search input,
+.flow-category select,
+.flow-canvas-titlebar input,
+.flow-node-fields input,
+.flow-node-fields select,
+.flow-node-fields textarea,
+.flow-connection-fields input,
+.flow-connection-fields select,
+.flow-statusbar select {
+  border-color: var(--editor-line);
+  color: var(--editor-ink);
+  background: var(--editor-canvas);
+}
+
+.flow-library-tabs,
+.flow-library-summary,
+.flow-recent,
+.flow-inspector-head,
+.flow-inspector-tabs,
+.flow-selected-summary,
+.flow-node-fields,
+.flow-connection-fields,
+.flow-score-panel,
+.flow-score-metrics,
+.flow-check-item,
+.flow-checks > div:first-child {
+  border-color: var(--editor-line);
+}
+
+.flow-library-tabs button,
+.flow-inspector-tabs button {
+  color: var(--editor-muted);
+  background: var(--editor-panel-raised);
+}
+
+.flow-library-tabs button:hover,
+.flow-library-tabs button.is-active,
+.flow-inspector-tabs button.is-active {
+  color: var(--editor-ink);
+  background: color-mix(in srgb, var(--editor-aws) 8%, var(--editor-panel));
+}
+
+.flow-recent-icon,
+.flow-icon-tile,
+.flow-templates button {
+  color: var(--editor-muted);
+  background: var(--editor-panel);
+}
+
+.flow-recent-icon:hover,
+.flow-icon-tile:hover,
+.flow-icon-tile.is-selected,
+.flow-templates button:hover {
+  color: var(--editor-ink);
+  background: color-mix(in srgb, var(--editor-focus) 7%, var(--editor-panel));
+}
+
+.flow-icon-grid,
+.flow-templates {
+  border-color: var(--editor-line);
+  background: var(--editor-panel);
+  scrollbar-color: var(--editor-line-strong) var(--editor-panel);
+}
+
+.flow-canvas {
+  background:
+    linear-gradient(var(--editor-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--editor-grid) 1px, transparent 1px), var(--editor-canvas);
+  background-size:
+    32px 32px,
+    32px 32px;
+}
+
+.flow-canvas.is-gridless {
+  background: var(--editor-canvas);
+}
+
+.flow-zone-bands span {
+  border-color: color-mix(in srgb, var(--editor-focus) 25%, transparent);
+  color: color-mix(in srgb, var(--editor-focus) 70%, var(--editor-muted));
+  background: transparent;
+}
+
+.flow-zone-bands span:nth-child(2) {
+  border-color: color-mix(in srgb, var(--editor-data) 24%, transparent);
+  color: var(--editor-data);
+}
+
+.flow-zone-bands span:nth-child(3) {
+  border-color: color-mix(in srgb, var(--editor-telemetry) 24%, transparent);
+  color: var(--editor-telemetry);
+}
+
+.flow-connections marker path {
+  fill: var(--editor-path);
+}
+
+.flow-connection {
+  stroke: var(--editor-path);
+}
+
+.flow-connection.is-data,
+.flow-connection.is-replication {
+  stroke: var(--editor-data);
+}
+
+.flow-connection.is-telemetry {
+  stroke: var(--editor-telemetry);
+}
+
+.flow-connection-label {
+  fill: var(--editor-path);
+  stroke: var(--editor-canvas);
+}
+
+.flow-node {
+  color: var(--editor-ink);
+  background: color-mix(in srgb, var(--editor-panel) 94%, transparent);
+  box-shadow: 0 10px 24px var(--editor-shadow);
+}
+
+.flow-node strong,
+.flow-selected-node strong,
+.flow-check-item strong {
+  color: var(--editor-ink);
+}
+
+.flow-node-lens-badge {
+  color: var(--editor-ink);
+  background: color-mix(in srgb, var(--editor-panel) 96%, transparent);
+  box-shadow: 0 5px 16px var(--editor-shadow);
+}
+
+.flow-canvas-controls,
+.flow-minimap,
+.flow-selection-bar,
+.flow-lens-bar {
+  border-color: var(--editor-line-strong);
+  color: var(--editor-ink);
+  background: color-mix(in srgb, var(--editor-panel) 94%, transparent);
+  box-shadow: 0 10px 28px var(--editor-shadow);
+}
+
+.flow-canvas-controls button,
+.flow-canvas-controls output,
+.flow-selection-bar button,
+.flow-lens-bar button {
+  border-color: var(--editor-line);
+  color: var(--editor-muted);
+}
+
+.flow-selection-bar strong,
+.flow-selection-bar button:hover,
+.flow-selection-bar button:focus-visible,
+.flow-lens-bar button:hover,
+.flow-lens-bar button.is-active {
+  color: var(--editor-ink);
+}
+
+.flow-lens-bar > span,
+.flow-lens-bar small,
+.flow-canvas-controls output {
+  color: var(--editor-muted);
+}
+
+.flow-minimap-line {
+  stroke: var(--editor-path);
+}
+
+.flow-minimap-node {
+  fill: var(--editor-focus);
+}
+
+.flow-selection-box {
+  border-color: var(--editor-focus);
+  background: color-mix(in srgb, var(--editor-focus) 13%, transparent);
+  box-shadow: 0 0 0 1px var(--editor-panel);
+}
+
+.flow-simulation {
+  min-height: 52px;
+  padding-block: 0.4rem;
+}
+
+.flow-simulation button {
+  min-height: 34px;
+  border-color: var(--editor-line);
+  color: var(--editor-muted);
+  background: var(--editor-panel-raised);
+}
+
+.flow-simulation button:hover,
+.flow-simulation button.is-active {
+  color: var(--editor-ink);
+}
+
+.flow-statusbar {
+  min-height: 32px;
+  padding-block: 0.3rem;
+}
+
+.flow-inspector {
+  scrollbar-color: var(--editor-line-strong) var(--editor-panel);
+}
+
+.flow-inspector-head span,
+.flow-selected-placeholder,
+.flow-selected-node small,
+.flow-node-fields label,
+.flow-connection-fields label,
+.flow-check-item small,
+.flow-score-panel p,
+.flow-score-ring span,
+.flow-score-metrics span {
+  color: var(--editor-muted);
+}
+
+.flow-score-ring {
+  background:
+    radial-gradient(circle at center, var(--editor-panel) 56%, transparent 58%),
+    conic-gradient(
+      var(--score-color, var(--editor-data)) calc(var(--score, 0) * 1%),
+      var(--editor-line) 0
+    );
+}
+
+.studio-help-dialog {
+  border-color: var(--editor-line-strong);
+  color: var(--editor-ink);
+  background: var(--editor-panel);
+  box-shadow: 0 35px 100px var(--editor-shadow);
+}
+
+.studio-help-head,
+.studio-help-grid article {
+  border-color: var(--editor-line);
+}
+
+.studio-help-head button,
+.studio-help-tips kbd {
+  border-color: var(--editor-line);
+  color: var(--editor-ink);
+  background: var(--editor-panel-raised);
+}
+
+.studio-help-grid p,
+.studio-help-tips span {
+  color: var(--editor-muted);
+}
+
+@media (min-width: 761px) {
+  .app-shell[data-active-view="studio"] .flow-inspector {
+    position: absolute;
+    z-index: 45;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: block;
+    width: min(310px, 88vw);
+    height: 100%;
+    border-left: 1px solid var(--editor-line);
+    box-shadow: -18px 0 42px var(--editor-shadow);
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1180px) {
+  .app-shell[data-active-view="studio"] .flow-workspace,
+  .flow-studio.is-inspector-collapsed .flow-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell[data-active-view="studio"] .flow-canvas-shell {
+    grid-column: 1;
+  }
+
+  .app-shell[data-active-view="studio"] .flow-library {
+    position: absolute;
+    z-index: 46;
+    inset: 0 auto 0 0;
+    width: min(var(--flow-library-width), calc(100% - 52px));
+    height: 100%;
+    border-right: 1px solid var(--editor-line);
+    box-shadow: 18px 0 42px var(--editor-shadow);
+  }
+}
+
+@media (min-width: 1181px) {
+  .app-shell[data-active-view="studio"] .flow-workspace,
+  .flow-studio.is-inspector-collapsed .flow-workspace {
+    grid-template-columns: var(--flow-library-width) minmax(0, 1fr);
+  }
+
+  .app-shell[data-active-view="studio"] .flow-canvas-shell {
+    grid-column: 2;
+  }
+
+  .flow-studio.is-library-collapsed .flow-workspace,
+  .flow-studio.is-library-collapsed.is-inspector-collapsed .flow-workspace,
+  .flow-studio.is-focus-mode .flow-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flow-studio.is-library-collapsed .flow-canvas-shell,
+  .flow-studio.is-focus-mode .flow-canvas-shell {
+    grid-column: 1;
+  }
+}
+
+.app-shell[data-active-view="studio"] .flow-studio.is-inspector-collapsed .flow-inspector,
+.app-shell[data-active-view="studio"] .flow-studio.is-focus-mode .flow-inspector {
+  display: none;
+}
+
+.flow-studio.is-focus-mode {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.flow-studio.is-focus-mode .flow-canvas-shell {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.flow-studio.is-focus-mode :is(.flow-guidance, .flow-simulation, .flow-statusbar) {
+  display: none;
+}
+
+/* Trust-boundary warnings must remain stronger than semantic path colours. */
+.flow-connection.is-crossing-bypass,
+.flow-connection.is-crossing-egress {
+  stroke: var(--editor-aws);
+  stroke-dasharray: 10 4 2 4;
+}
+
+.flow-connection.is-crossing-bypass.is-unencrypted,
+.flow-connection.is-crossing-egress.is-unencrypted,
+.flow-connection.is-crossing-ingress.is-unencrypted {
+  stroke: var(--editor-danger);
+}
+
+/* --- Network Lab --------------------------------------------------------- */
+
+.network-lab {
+  --network-bg: var(--editor-shell);
+  --network-panel: var(--editor-panel);
+  --network-panel-2: var(--editor-panel-raised);
+  --network-canvas: var(--editor-canvas);
+  --network-line: var(--editor-line);
+  --network-cyan: var(--editor-focus);
+  --network-blue: #3976a8;
+  --network-green: var(--editor-data);
+  --network-violet: var(--editor-telemetry);
+  --network-orange: var(--editor-aws);
+  --network-red: var(--editor-danger);
+  --network-glyph-ink: var(--editor-panel);
+}
+
+.network-device-glyph,
+.network-device-tile > span:first-child,
+.network-device-icon,
+.network-node-glyph,
+.network-node .network-device-icon,
+.network-node > span:first-child {
+  color: var(--network-glyph-ink);
+}
+
+.network-lab-head,
+.network-palette,
+.network-inspector,
+.network-canvas-shell,
+.network-canvas-titlebar,
+.network-packet-bar,
+.network-statusbar {
+  border-color: var(--editor-line);
+  background: var(--editor-panel);
+}
+
+.network-brand-mark {
+  border-color: color-mix(in srgb, var(--editor-focus) 40%, var(--editor-line));
+  color: var(--editor-panel);
+  background: var(--editor-focus);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--editor-focus) 15%, transparent);
+}
+
+.network-toolbar-label,
+.network-lab-brand p,
+.network-lab-meta,
+.network-palette-head small,
+.network-inspector-head small {
+  color: var(--editor-muted);
+}
+
+.network-export-menu > div {
+  background: var(--editor-panel);
+}
+
+.network-search input,
+.network-canvas-titlebar input,
+.network-inspector-fields input,
+.network-inspector-fields select,
+.network-inspector-fields textarea,
+.network-packet-bar select {
+  border-color: var(--editor-line);
+  color: var(--editor-ink);
+  background: var(--editor-canvas);
+}
+
+.network-palette-head,
+.network-inspector-head,
+.network-categories,
+.network-template-section,
+.network-score-panel,
+.network-checks,
+.network-check,
+.network-check-item {
+  border-color: var(--editor-line);
+}
+
+.network-palette-head span,
+.network-inspector-head span,
+.network-packet-intro span,
+.network-check strong,
+.network-check-item strong,
+.network-inspector-empty strong {
+  color: var(--editor-ink);
+}
+
+.network-palette-head button,
+.network-inspector-head button {
+  border-color: var(--editor-line);
+  color: var(--editor-muted);
+  background: var(--editor-panel-raised);
+}
+
+.network-categories button,
+.network-device-card,
+.network-device-tile,
+.network-template-grid button {
+  color: var(--editor-muted);
+  background: var(--editor-panel-raised);
+}
+
+.network-categories button:hover,
+.network-categories button.network-is-active,
+.network-categories button.is-active:not([aria-pressed="false"]),
+.network-device-card:hover,
+.network-device-tile:hover,
+.network-template-grid button:hover {
+  color: var(--editor-ink);
+  background: color-mix(in srgb, var(--editor-focus) 7%, var(--editor-panel));
+}
+
+.network-device-grid {
+  scrollbar-color: var(--editor-line-strong) var(--editor-panel);
+}
+
+.network-canvas-shell {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.network-canvas-titlebar {
+  grid-template-columns: auto minmax(160px, 290px) minmax(250px, 1fr) auto auto;
+  min-height: 40px;
+  background: var(--editor-panel);
+}
+
+.network-guidance {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  color: var(--editor-muted);
+  background: transparent;
+}
+
+.network-guidance span {
+  gap: 0.2rem;
+}
+
+.network-guidance i {
+  width: 17px;
+  height: 17px;
+  color: var(--editor-panel);
+  background: var(--editor-focus);
+  font-size: 0.52rem;
+}
+
+.network-guidance strong,
+.network-canvas-titlebar label {
+  color: var(--editor-muted);
+}
+
+.network-canvas-titlebar > span {
+  color: var(--editor-dim);
+}
+
+.network-canvas-titlebar button {
+  border-color: var(--editor-line);
+  color: var(--editor-muted);
+  background: var(--editor-panel-raised);
+}
+
+.network-canvas {
+  background:
+    linear-gradient(var(--editor-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--editor-grid) 1px, transparent 1px),
+    radial-gradient(
+      circle at 50% 45%,
+      color-mix(in srgb, var(--editor-focus) 5%, transparent),
+      transparent 60%
+    ),
+    var(--editor-canvas);
+  background-size:
+    30px 30px,
+    30px 30px,
+    auto,
+    auto;
+}
+
+.network-canvas::before {
+  background:
+    radial-gradient(
+      circle at 12% 18%,
+      color-mix(in srgb, var(--editor-focus) 5%, transparent),
+      transparent 24%
+    ),
+    radial-gradient(
+      circle at 88% 78%,
+      color-mix(in srgb, var(--editor-telemetry) 4%, transparent),
+      transparent 26%
+    );
+}
+
+.network-zone {
+  border-color: color-mix(in srgb, var(--editor-focus) 20%, transparent);
+  color: color-mix(in srgb, var(--editor-focus) 68%, var(--editor-muted));
+  background: color-mix(in srgb, var(--editor-focus) 3%, transparent);
+}
+
+.network-zone-lan {
+  border-color: color-mix(in srgb, var(--editor-data) 20%, transparent);
+  color: var(--editor-data);
+}
+
+.network-zone-services {
+  border-color: color-mix(in srgb, var(--editor-telemetry) 20%, transparent);
+  color: var(--editor-telemetry);
+}
+
+.network-link,
+.network-connection {
+  stroke: var(--editor-path);
+}
+
+.network-node {
+  color: var(--editor-ink);
+  border-color: var(--editor-line);
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--device-color) 8%, transparent),
+      transparent 55%
+    ),
+    color-mix(in srgb, var(--editor-panel) 96%, transparent);
+  box-shadow: 0 10px 24px var(--editor-shadow);
+}
+
+.network-node strong,
+.network-node-name {
+  color: var(--editor-ink);
+}
+
+.network-node small,
+.network-node-detail,
+.network-device-tile small,
+.network-template-grid small,
+.network-packet-intro small,
+#networkPacketStatus,
+.network-score-panel p,
+.network-check small,
+.network-check-item small,
+.network-inspector-empty,
+.network-inspector-fields label {
+  color: var(--editor-muted);
+}
+
+.network-node::after {
+  border-color: var(--editor-panel);
+}
+
+.network-empty-state {
+  color: var(--editor-muted);
+}
+
+.network-empty-state strong {
+  color: var(--editor-ink);
+}
+
+.network-empty-state button,
+.network-inspector-empty > span {
+  border-color: var(--editor-line);
+  color: var(--editor-focus);
+  background: var(--editor-panel-raised);
+}
+
+.network-packet-bar {
+  min-height: 54px;
+  padding-block: 0.4rem;
+}
+
+#networkSendPacketButton {
+  color: var(--editor-panel);
+  background: var(--editor-focus);
+}
+
+.network-score-ring {
+  background:
+    radial-gradient(circle, var(--editor-panel) 58%, transparent 60%),
+    conic-gradient(
+      var(--network-score-color, var(--editor-data)) calc(var(--network-score, 0) * 1%),
+      var(--editor-line) 0
+    );
+}
+
+.network-inspector {
+  scrollbar-color: var(--editor-line-strong) var(--editor-panel);
+}
+
+.network-statusbar {
+  min-height: 30px;
+  color: var(--editor-muted);
+}
+
+@media (min-width: 761px) {
+  .network-workspace,
+  .network-lab.network-inspector-collapsed .network-workspace,
+  .network-lab.is-inspector-collapsed .network-workspace {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+
+  .network-canvas-shell {
+    grid-column: 2;
+  }
+
+  .network-inspector {
+    position: absolute;
+    z-index: 46;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: block;
+    width: min(310px, 88vw);
+    height: 100%;
+    border-left: 1px solid var(--editor-line);
+    box-shadow: -18px 0 42px var(--editor-shadow);
+  }
+
+  .network-lab.network-palette-collapsed .network-workspace,
+  .network-lab.is-palette-collapsed .network-workspace,
+  .network-lab.is-library-collapsed .network-workspace {
+    grid-template-columns: 46px minmax(0, 1fr);
+  }
+
+  .network-lab.is-focus-mode .network-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .network-lab.is-focus-mode .network-canvas-shell {
+    grid-column: 1;
+  }
+}
+
+.network-lab.network-inspector-collapsed .network-inspector,
+.network-lab.is-inspector-collapsed .network-inspector,
+.network-lab.is-focus-mode :is(.network-palette, .network-inspector) {
+  display: none;
+}
+
+.network-lab.is-focus-mode {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.network-lab.is-focus-mode .network-canvas-shell {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.network-lab.is-focus-mode :is(.network-guidance, .network-packet-bar, .network-statusbar) {
+  display: none;
+}
+
+#networkFocusButton[aria-pressed="true"],
+#flowFocusButton[aria-pressed="true"] {
+  border-color: var(--editor-focus);
+  color: var(--editor-panel);
+  background: var(--editor-focus);
+}
+
+/* --- Restore control ----------------------------------------------------- */
+
+.workspace-chrome-restore {
+  border-color: color-mix(in srgb, var(--editor-aws) 58%, var(--editor-line));
+  color: var(--editor-ink);
+  background: color-mix(in srgb, var(--editor-panel) 94%, transparent);
+  box-shadow: 0 12px 34px var(--editor-shadow);
+}
+
+.workspace-chrome-restore:hover,
+.workspace-chrome-restore:focus-visible {
+  border-color: var(--editor-aws);
+  box-shadow: 0 15px 38px var(--editor-shadow);
+}
+
+@media (max-width: 1180px) {
+  .network-canvas-titlebar {
+    grid-template-columns: minmax(160px, 1fr) minmax(220px, auto) auto;
+  }
+
+  .network-canvas-titlebar > label,
+  .network-canvas-titlebar > span {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-shell[data-active-view="studio"],
+  .app-shell[data-active-view="network"] {
+    padding: 0.25rem;
+  }
+
+  .network-canvas-titlebar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .network-guidance {
+    display: none;
+  }
+
+  .app-shell[data-active-view="studio"] .flow-library {
+    grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
+    width: min(360px, calc(100vw - 0.5rem));
+    overflow: visible;
+  }
+
+  .flow-library-resize {
+    display: none;
+  }
+
+  .network-lab.network-palette-collapsed #networkPaletteToggle,
+  .network-lab.is-palette-collapsed #networkPaletteToggle,
+  .network-lab.is-library-collapsed #networkPaletteToggle {
+    border-color: var(--editor-line-strong);
+    color: var(--editor-ink);
+    background: var(--editor-panel-raised);
+    box-shadow: 0 10px 28px var(--editor-shadow);
+  }
+
+  .network-lab.network-palette-collapsed #networkPaletteToggle:hover,
+  .network-lab.is-palette-collapsed #networkPaletteToggle:hover,
+  .network-lab.is-library-collapsed #networkPaletteToggle:hover {
+    border-color: var(--editor-focus);
+    color: var(--editor-focus);
+  }
+}
+
+@media (max-width: 420px) {
+  .flow-library-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

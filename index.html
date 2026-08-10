@@ -52,6 +52,7 @@
     <link rel="stylesheet" href="studio-shell.css" />
     <link rel="stylesheet" href="network-lab.css" />
     <link rel="stylesheet" href="review-center.css" />
+    <link rel="stylesheet" href="workspace-spacious.css" />
   </head>
   <body>
     <a class="skip-link" href="#workspaceContentStart">Skip to workspace content</a>
@@ -745,53 +746,68 @@
               </button>
             </div>
             <div class="flow-toolbar" role="toolbar" aria-label="Flow editor tools">
-              <span class="flow-toolbar-label">Canvas</span>
-              <button
-                class="is-active"
-                type="button"
-                data-flow-mode="select"
-                title="Select and move nodes"
-              >
-                <span aria-hidden="true">&#8598;</span>Select
-              </button>
-              <button type="button" data-flow-mode="connect" title="Connect two nodes">
-                <span aria-hidden="true">&#8644;</span>Connect
-              </button>
-              <button
-                id="flowAutoLayoutButton"
-                type="button"
-                title="Automatically arrange the architecture"
-              >
-                <span aria-hidden="true">&#8285;</span>Auto layout
-              </button>
-              <button id="flowDeleteButton" type="button" title="Delete the selected node or path">
-                <span aria-hidden="true">&#215;</span>
-              </button>
-              <span class="toolbar-divider" aria-hidden="true"></span>
-              <button id="flowUndoButton" type="button" title="Undo">
-                <span aria-hidden="true">&#8630;</span>
-              </button>
-              <button id="flowRedoButton" type="button" title="Redo">
-                <span aria-hidden="true">&#8631;</span>
-              </button>
-              <button
-                id="flowInspectorToggle"
-                type="button"
-                aria-pressed="false"
-                aria-controls="flowInspector"
-                aria-expanded="true"
-                title="Hide or show architecture intelligence"
-              >
-                <span aria-hidden="true">◫</span>Insights
-              </button>
-              <button
-                id="flowFocusButton"
-                type="button"
-                aria-pressed="false"
-                title="Focus on the canvas"
-              >
-                <span aria-hidden="true">⛶</span>Focus
-              </button>
+              <div class="flow-toolbar-scroll">
+                <span class="flow-toolbar-label">Canvas</span>
+                <button
+                  class="is-active"
+                  type="button"
+                  data-flow-mode="select"
+                  title="Select and move nodes"
+                >
+                  <span aria-hidden="true">&#8598;</span>Select
+                </button>
+                <button type="button" data-flow-mode="connect" title="Connect two nodes">
+                  <span aria-hidden="true">&#8644;</span>Connect
+                </button>
+                <button
+                  type="button"
+                  data-flow-mode="pan"
+                  title="Pan the canvas (H or hold Space)"
+                  aria-keyshortcuts="H"
+                >
+                  <span aria-hidden="true">&#9995;</span>Pan
+                </button>
+                <button
+                  id="flowAutoLayoutButton"
+                  type="button"
+                  title="Automatically arrange the architecture"
+                >
+                  <span aria-hidden="true">&#8285;</span>Auto layout
+                </button>
+                <button
+                  id="flowDeleteButton"
+                  type="button"
+                  title="Delete the selected node or path"
+                >
+                  <span aria-hidden="true">&#215;</span>
+                </button>
+                <span class="toolbar-divider" aria-hidden="true"></span>
+                <button id="flowUndoButton" type="button" title="Undo">
+                  <span aria-hidden="true">&#8630;</span>
+                </button>
+                <button id="flowRedoButton" type="button" title="Redo">
+                  <span aria-hidden="true">&#8631;</span>
+                </button>
+                <button
+                  id="flowInspectorToggle"
+                  type="button"
+                  aria-pressed="false"
+                  aria-controls="flowInspector"
+                  aria-expanded="true"
+                  title="Hide or show architecture intelligence"
+                >
+                  <span aria-hidden="true">◫</span>Insights
+                </button>
+                <button
+                  id="flowFocusButton"
+                  type="button"
+                  aria-pressed="false"
+                  aria-keyshortcuts="F"
+                  title="Focus on the canvas (F)"
+                >
+                  <span aria-hidden="true">⛶</span>Focus canvas
+                </button>
+              </div>
               <details class="flow-export-menu">
                 <summary>Export <span aria-hidden="true">▾</span></summary>
                 <div class="flow-export-actions">
@@ -828,59 +844,101 @@
             <aside class="flow-library" id="flowLibrary" aria-label="AWS icon library">
               <div class="flow-library-mobile-head">
                 <div>
-                  <strong>AWS service library</strong>
-                  <small>Click or drag a service onto the canvas</small>
+                  <strong>AWS component library</strong>
+                  <small>Click to add · drag to place</small>
                 </div>
-                <button
-                  id="flowLibraryClose"
-                  type="button"
-                  aria-label="Close AWS service library"
-                  title="Close service library"
-                >
-                  ×
-                </button>
+                <div class="flow-library-head-actions">
+                  <kbd title="Search the library">/</kbd>
+                  <button
+                    id="flowLibraryClose"
+                    type="button"
+                    aria-label="Close AWS component library"
+                    title="Close component library"
+                  >
+                    ×
+                  </button>
+                </div>
               </div>
+              <div
+                class="flow-library-resize"
+                id="flowLibraryResize"
+                role="separator"
+                aria-label="Resize AWS component library"
+                aria-controls="flowLibrary"
+                aria-orientation="vertical"
+                aria-valuemin="288"
+                aria-valuemax="460"
+                aria-valuenow="336"
+                tabindex="0"
+                title="Drag to resize · double-click to reset"
+              ></div>
               <div class="flow-library-tabs" aria-label="Icon type">
-                <button class="flow-tab-ai" type="button" aria-pressed="false" data-icon-type="ai">
+                <button
+                  class="flow-tab-ai"
+                  type="button"
+                  aria-pressed="false"
+                  aria-controls="flowIconGrid"
+                  data-icon-type="ai"
+                >
                   AI
                 </button>
                 <button
                   class="is-active"
                   type="button"
                   aria-pressed="true"
+                  aria-controls="flowIconGrid"
                   data-icon-type="service"
                 >
                   Services
                 </button>
-                <button type="button" aria-pressed="false" data-icon-type="resource">
+                <button
+                  type="button"
+                  aria-pressed="false"
+                  aria-controls="flowIconGrid"
+                  data-icon-type="resource"
+                >
                   Resources
                 </button>
-                <button type="button" aria-pressed="false" data-icon-type="group">Groups</button>
-                <button type="button" aria-pressed="false" data-icon-type="category">
+                <button
+                  type="button"
+                  aria-pressed="false"
+                  aria-controls="flowIconGrid"
+                  data-icon-type="group"
+                >
+                  Groups
+                </button>
+                <button
+                  type="button"
+                  aria-pressed="false"
+                  aria-controls="flowIconGrid"
+                  data-icon-type="category"
+                >
                   Categories
                 </button>
               </div>
-              <label class="flow-search" for="flowIconSearch">
-                <span>Search AWS icons</span>
-                <input
-                  id="flowIconSearch"
-                  type="search"
-                  placeholder="Search 862 official icons"
-                  autocomplete="off"
-                />
-              </label>
-              <label class="flow-category" for="flowCategoryFilter">
-                <span>Category</span>
-                <select id="flowCategoryFilter">
-                  <option value="all">All categories</option>
-                </select>
-              </label>
+              <div class="flow-library-filters">
+                <label class="flow-search" for="flowIconSearch">
+                  <span>Find a component</span>
+                  <input
+                    id="flowIconSearch"
+                    type="search"
+                    placeholder="Lambda, Bedrock, S3…"
+                    autocomplete="off"
+                  />
+                </label>
+                <label class="flow-category" for="flowCategoryFilter">
+                  <span>Category</span>
+                  <select id="flowCategoryFilter">
+                    <option value="all">All categories</option>
+                  </select>
+                </label>
+              </div>
               <section class="flow-recent" aria-labelledby="flowRecentTitle">
                 <div><span id="flowRecentTitle">Recently used</span><small>Quick add</small></div>
                 <div id="flowRecentIcons"></div>
               </section>
               <div class="flow-library-summary">
-                <span id="flowLibraryCount">0 icons</span>
+                <span id="flowLibraryCount" aria-live="polite" aria-atomic="true">0 icons</span>
                 <a
                   href="https://aws.amazon.com/architecture/icons/"
                   target="_blank"
@@ -888,7 +946,7 @@
                   >Official AWS set</a
                 >
               </div>
-              <div class="flow-icon-grid" id="flowIconGrid" aria-live="polite"></div>
+              <div class="flow-icon-grid" id="flowIconGrid"></div>
             </aside>
 
             <section class="flow-canvas-shell" aria-label="Architecture canvas">
@@ -896,7 +954,7 @@
                 <span><i>1</i><strong>Add</strong> a service from the library</span>
                 <span><i>2</i><strong>Connect</strong> the trust path</span>
                 <span><i>3</i><strong>Analyze</strong> and rehearse failure</span>
-                <small>Tip: click a node to edit it. Drag to rearrange.</small>
+                <small>Shift-click or drag to select many. Hold Space to pan.</small>
               </div>
               <div class="flow-canvas-titlebar">
                 <button
@@ -995,7 +1053,7 @@
                 class="flow-canvas"
                 id="flowCanvas"
                 tabindex="0"
-                aria-label="Diagram canvas. Add AWS icons and connect them into a flow."
+                aria-label="Diagram canvas. Drag to select multiple services, hold Space to pan, and use Control or Command plus the mouse wheel to zoom."
               >
                 <div class="flow-zone-bands" aria-hidden="true">
                   <span>Primary request path</span>
@@ -1009,32 +1067,102 @@
                   aria-label="Architecture trust paths"
                 ></svg>
                 <div class="flow-node-layer" id="flowNodeLayer"></div>
+                <div class="flow-selection-box" id="flowSelectionBox" hidden></div>
                 <div class="flow-empty-state" id="flowEmptyState">
                   <strong>Build your AWS flow</strong
                   ><span>Choose a template or add services from the official icon library.</span>
                 </div>
-                <div class="flow-canvas-controls" aria-label="Canvas controls">
+                <div class="flow-lens-bar" aria-label="Architecture lens">
+                  <span>Lens</span>
+                  <button class="is-active" type="button" data-flow-lens="build">Build</button>
+                  <button type="button" data-flow-lens="trust">Trust</button>
+                  <button type="button" data-flow-lens="cost">Cost</button>
+                  <button type="button" data-flow-lens="resilience">Resilience</button>
+                  <small id="flowLensLegend">Edit services and trust paths.</small>
+                </div>
+                <div
+                  class="flow-selection-bar"
+                  id="flowSelectionBar"
+                  role="toolbar"
+                  aria-label="Selected architecture objects"
+                  hidden
+                >
+                  <strong id="flowSelectionLabel" aria-live="polite">1 selected</strong>
                   <button
-                    id="flowZoomInButton"
+                    id="flowRenameSelectionButton"
                     type="button"
-                    title="Increase node size"
-                    aria-label="Increase node size"
+                    title="Rename selected service"
                   >
+                    Rename
+                  </button>
+                  <button
+                    id="flowConnectSelectionButton"
+                    type="button"
+                    title="Start a connection from this service"
+                  >
+                    Connect
+                  </button>
+                  <button
+                    id="flowDuplicateSelectionButton"
+                    type="button"
+                    title="Duplicate selection (Command or Control + D)"
+                    aria-keyshortcuts="Control+D Meta+D"
+                  >
+                    Duplicate
+                  </button>
+                  <span class="flow-selection-divider" aria-hidden="true"></span>
+                  <button
+                    id="flowAlignRowButton"
+                    type="button"
+                    title="Align selected services into one row"
+                  >
+                    Align row
+                  </button>
+                  <button
+                    id="flowAlignColumnButton"
+                    type="button"
+                    title="Align selected services into one column"
+                  >
+                    Align column
+                  </button>
+                  <button
+                    id="flowDistributeSelectionButton"
+                    type="button"
+                    title="Distribute selected services evenly"
+                  >
+                    Distribute
+                  </button>
+                  <button id="flowFitSelectionButton" type="button" title="Fit selection in view">
+                    Fit
+                  </button>
+                  <button
+                    id="flowContextDeleteButton"
+                    type="button"
+                    class="is-danger"
+                    title="Delete selection"
+                  >
+                    Delete
+                  </button>
+                </div>
+                <div class="flow-canvas-controls" aria-label="Canvas controls">
+                  <button id="flowZoomInButton" type="button" title="Zoom in" aria-label="Zoom in">
                     +
                   </button>
+                  <output id="flowZoomLevel" aria-live="polite">100%</output>
                   <button
                     id="flowZoomOutButton"
                     type="button"
-                    title="Decrease node size"
-                    aria-label="Decrease node size"
+                    title="Zoom out"
+                    aria-label="Zoom out"
                   >
                     &#8722;
                   </button>
                   <button
                     id="flowFitButton"
                     type="button"
-                    title="Fit architecture to canvas"
-                    aria-label="Fit architecture to canvas"
+                    title="Fit the whole architecture in view (0)"
+                    aria-label="Fit the whole architecture in view"
+                    aria-keyshortcuts="0"
                   >
                     &#9974;
                   </button>
@@ -1213,12 +1341,13 @@
               ><input id="flowGridToggle" type="checkbox" checked /> Grid</label
             >
             <label for="flowZoom"
-              >Node size<select id="flowZoom">
+              >Zoom<select id="flowZoom">
+                <option value="0.5">50%</option>
                 <option value="0.75">75%</option>
-                <option value="0.9">90%</option>
                 <option value="1" selected>100%</option>
-                <option value="1.15">115%</option>
-                <option value="1.3">130%</option>
+                <option value="1.25">125%</option>
+                <option value="1.5">150%</option>
+                <option value="2">200%</option>
               </select></label
             >
           </footer>
@@ -1241,47 +1370,62 @@
               <span><strong id="networkLinkCount">0</strong> links</span>
             </div>
             <div class="network-toolbar" role="toolbar" aria-label="Network editor tools">
-              <span class="network-toolbar-label">Canvas</span>
-              <button
-                class="is-active"
-                type="button"
-                data-network-mode="select"
-                aria-pressed="true"
-                title="Select and move devices"
-              >
-                <span aria-hidden="true">↖</span>Select
-              </button>
-              <button
-                type="button"
-                data-network-mode="connect"
-                aria-pressed="false"
-                title="Connect two devices"
-              >
-                <span aria-hidden="true">⇄</span>Connect
-              </button>
-              <button id="networkAutoLayoutButton" type="button" title="Arrange the topology">
-                <span aria-hidden="true">⁝</span>Auto layout
-              </button>
-              <button id="networkDeleteButton" type="button" title="Delete selected device or link">
-                <span aria-hidden="true">×</span>
-              </button>
-              <span class="toolbar-divider" aria-hidden="true"></span>
-              <button id="networkUndoButton" type="button" title="Undo">
-                <span aria-hidden="true">↶</span>
-              </button>
-              <button id="networkRedoButton" type="button" title="Redo">
-                <span aria-hidden="true">↷</span>
-              </button>
-              <button
-                id="networkInspectorToggle"
-                type="button"
-                aria-pressed="true"
-                aria-expanded="true"
-                aria-controls="networkInspector"
-                title="Toggle network intelligence"
-              >
-                <span aria-hidden="true">◫</span>Insights
-              </button>
+              <div class="network-toolbar-scroll">
+                <span class="network-toolbar-label">Canvas</span>
+                <button
+                  class="is-active"
+                  type="button"
+                  data-network-mode="select"
+                  aria-pressed="true"
+                  title="Select and move devices"
+                >
+                  <span aria-hidden="true">↖</span>Select
+                </button>
+                <button
+                  type="button"
+                  data-network-mode="connect"
+                  aria-pressed="false"
+                  title="Connect two devices"
+                >
+                  <span aria-hidden="true">⇄</span>Connect
+                </button>
+                <button id="networkAutoLayoutButton" type="button" title="Arrange the topology">
+                  <span aria-hidden="true">⁝</span>Auto layout
+                </button>
+                <button
+                  id="networkDeleteButton"
+                  type="button"
+                  title="Delete selected device or link"
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+                <span class="toolbar-divider" aria-hidden="true"></span>
+                <button id="networkUndoButton" type="button" title="Undo">
+                  <span aria-hidden="true">↶</span>
+                </button>
+                <button id="networkRedoButton" type="button" title="Redo">
+                  <span aria-hidden="true">↷</span>
+                </button>
+                <button
+                  id="networkInspectorToggle"
+                  type="button"
+                  aria-pressed="true"
+                  aria-expanded="true"
+                  aria-controls="networkInspector"
+                  title="Toggle network intelligence"
+                >
+                  <span aria-hidden="true">◫</span>Insights
+                </button>
+                <button
+                  id="networkFocusButton"
+                  type="button"
+                  aria-pressed="false"
+                  aria-keyshortcuts="F"
+                  title="Focus on the network canvas (F)"
+                >
+                  <span aria-hidden="true">⛶</span>Focus canvas
+                </button>
+              </div>
               <details class="network-export-menu">
                 <summary>File <span aria-hidden="true">▾</span></summary>
                 <div>
@@ -1322,6 +1466,7 @@
                   title="Hide device library"
                   aria-controls="networkPalette"
                   aria-expanded="true"
+                  aria-pressed="true"
                 >
                   ‹
                 </button>
@@ -1384,15 +1529,15 @@
             </aside>
 
             <section class="network-canvas-shell" aria-label="Network topology canvas">
-              <div class="network-guidance">
-                <span><i>1</i><strong>Add</strong> devices</span>
-                <span><i>2</i><strong>Connect</strong> the ports</span>
-                <span><i>3</i><strong>Configure</strong> IP and VLAN</span>
-                <span><i>4</i><strong>Send</strong> a test packet</span>
-              </div>
               <div class="network-canvas-titlebar">
                 <label for="networkArchitectureName">Topology</label>
                 <input id="networkArchitectureName" type="text" value="My network" maxlength="80" />
+                <div class="network-guidance" aria-label="Network building steps">
+                  <span><i>1</i><strong>Add</strong></span>
+                  <span><i>2</i><strong>Connect</strong></span>
+                  <span><i>3</i><strong>Configure</strong></span>
+                  <span><i>4</i><strong>Test</strong></span>
+                </div>
                 <span>Packet-tracer workflow · vendor-neutral</span>
                 <button
                   type="button"
@@ -1723,7 +1868,10 @@
         <article>
           <span>02</span>
           <strong>Connect trust paths</strong>
-          <p>Choose Connect, then click a source node and a destination node.</p>
+          <p>
+            Drag the + handle from one service to another, or drop it on empty space to create and
+            connect a service in one step.
+          </p>
         </article>
         <article>
           <span>03</span>
@@ -1737,10 +1885,14 @@
         </article>
       </div>
       <div class="studio-help-tips">
+        <span><kbd>V / C / H</kbd> Select · Connect · Pan</span>
+        <span><kbd>F</kbd> Focus canvas</span>
+        <span><kbd>Shift click</kbd> Multi-select</span>
+        <span><kbd>⌘ D</kbd> Duplicate</span>
         <span><kbd>⌘ Z</kbd> Undo</span>
         <span><kbd>⌘ S</kbd> Save</span>
-        <span><kbd>Delete</kbd> Remove selection</span>
-        <span><kbd>Focus</kbd> Hide both side panels</span>
+        <span><kbd>Arrows</kbd> Nudge selection</span>
+        <span><kbd>0 / 1</kbd> Fit · 100%</span>
       </div>
     </dialog>
 

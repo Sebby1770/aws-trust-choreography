@@ -6,6 +6,15 @@
  */
 
 const STORAGE_KEY = "trust-choreography:studio-ui:v1";
+const LIBRARY_WIDTH_MIN = 288;
+const LIBRARY_WIDTH_MAX = 460;
+const LIBRARY_WIDTH_DEFAULT = 336;
+
+function normalizeLibraryWidth(value) {
+  const width = Number(value);
+  if (!Number.isFinite(width)) return LIBRARY_WIDTH_DEFAULT;
+  return Math.round(Math.min(LIBRARY_WIDTH_MAX, Math.max(LIBRARY_WIDTH_MIN, width)));
+}
 
 function readPreferences() {
   try {
@@ -33,11 +42,18 @@ export function initStudioShell() {
   const canvas = document.querySelector("#flowCanvas");
   const libraryToggle = document.querySelector("#flowLibraryToggle");
   const libraryClose = document.querySelector("#flowLibraryClose");
+  const libraryResize = document.querySelector("#flowLibraryResize");
   const inspectorToggles = [
     document.querySelector("#flowInspectorToggle"),
     document.querySelector("#flowInspectorToggleCompact"),
   ].filter(Boolean);
   const focusButton = document.querySelector("#flowFocusButton");
+  const networkLab = document.querySelector("#networkLab");
+  const networkFocusButton = document.querySelector("#networkFocusButton");
+  const networkPalette = document.querySelector("#networkPalette");
+  const networkPaletteToggle = document.querySelector("#networkPaletteToggle");
+  const networkInspector = document.querySelector("#networkInspector");
+  const networkInspectorToggle = document.querySelector("#networkInspectorToggle");
   const experienceButtons = [...document.querySelectorAll("button[data-studio-experience]")];
   const helpButton = document.querySelector("#flowHelpButton");
   const helpDialog = document.querySelector("#studioHelpDialog");
@@ -47,13 +63,16 @@ export function initStudioShell() {
   const workspaceChromeToggle = document.querySelector("#workspaceChromeToggle");
   const workspaceChromeRestore = document.querySelector("#workspaceChromeRestore");
   const mobileLibraryMedia = window.matchMedia("(max-width: 760px)");
+  const compactLibraryMedia = window.matchMedia("(max-width: 1180px)");
   const compactInspectorMedia = window.matchMedia("(max-width: 1050px)");
   const preferences = readPreferences() || {
     experience: "guided",
     inspectorCollapsed: true,
   };
   let activeView = shell?.dataset.activeView || "home";
-  let workspaceMaximised = Boolean(preferences.workspaceMaximised);
+  let workspacePreferenceSet = preferences.workspaceChromePreferenceSet === true;
+  let workspaceMaximised = workspacePreferenceSet ? Boolean(preferences.workspaceMaximised) : true;
+  let libraryWidth = normalizeLibraryWidth(preferences.libraryWidth);
 
   function refreshLayout() {
     window.requestAnimationFrame(() => window.AWSFlowStudio?.refreshLayout?.());
@@ -63,7 +82,9 @@ export function initStudioShell() {
     writePreferences({
       experience: studio.dataset.studioExperience,
       inspectorCollapsed: studio.classList.contains("is-inspector-collapsed"),
+      libraryWidth,
       workspaceMaximised,
+      workspaceChromePreferenceSet: workspacePreferenceSet,
     });
   }
 
@@ -94,6 +115,7 @@ export function initStudioShell() {
 
   function setWorkspaceMaximised(maximised, { save = true, focus = null } = {}) {
     workspaceMaximised = Boolean(maximised);
+    if (save) workspacePreferenceSet = true;
     if (save) persist();
     syncWorkspaceChrome({ focus });
   }
@@ -132,6 +154,15 @@ export function initStudioShell() {
     if (restoreFocus) window.requestAnimationFrame(() => libraryToggle?.focus());
   }
 
+  function setLibraryWidth(width, { save = true } = {}) {
+    libraryWidth = normalizeLibraryWidth(width);
+    studio.style.setProperty("--flow-library-width", `${libraryWidth}px`);
+    libraryResize?.setAttribute("aria-valuenow", String(libraryWidth));
+    libraryResize?.setAttribute("aria-valuetext", `${libraryWidth} pixels wide`);
+    if (save) persist();
+    refreshLayout();
+  }
+
   function setExperience(requested, { save = true } = {}) {
     const experience = requested === "pro" ? "pro" : "guided";
     studio.dataset.studioExperience = experience;
@@ -155,6 +186,27 @@ export function initStudioShell() {
     refreshLayout();
   }
 
+  function setNetworkFocusMode(active) {
+    const focusWasInHiddenPanel =
+      active &&
+      (networkPalette?.contains(document.activeElement) ||
+        networkInspector?.contains(document.activeElement));
+    networkLab?.classList.toggle("is-focus-mode", active);
+    networkFocusButton?.setAttribute("aria-pressed", String(active));
+    const paletteCollapsed = networkLab?.classList.contains("network-palette-collapsed");
+    const inspectorCollapsed = networkLab?.classList.contains("network-inspector-collapsed");
+    networkPaletteToggle?.setAttribute("aria-expanded", String(!active && !paletteCollapsed));
+    networkPaletteToggle?.setAttribute("aria-pressed", String(!active && !paletteCollapsed));
+    networkInspectorToggle?.setAttribute("aria-expanded", String(!active && !inspectorCollapsed));
+    networkInspectorToggle?.setAttribute("aria-pressed", String(!active && !inspectorCollapsed));
+    [networkPaletteToggle, networkInspectorToggle].filter(Boolean).forEach((button) => {
+      button.disabled = active;
+      button.setAttribute("aria-disabled", String(active));
+    });
+    refreshLayout();
+    if (focusWasInHiddenPanel) window.requestAnimationFrame(() => networkFocusButton?.focus());
+  }
+
   experienceButtons.forEach((button) => {
     button.addEventListener("click", () => setExperience(button.dataset.studioExperience));
   });
@@ -165,6 +217,9 @@ export function initStudioShell() {
   });
   focusButton?.addEventListener("click", () => {
     setFocusMode(!studio.classList.contains("is-focus-mode"));
+  });
+  networkFocusButton?.addEventListener("click", () => {
+    setNetworkFocusMode(!networkLab?.classList.contains("is-focus-mode"));
   });
   workspaceChromeToggle?.addEventListener("click", () => {
     setWorkspaceMaximised(true, { focus: "restore" });
@@ -181,6 +236,45 @@ export function initStudioShell() {
   });
   libraryClose?.addEventListener("click", () => {
     setLibraryCollapsed(true, { restoreFocus: true });
+  });
+  let resizePointerId = null;
+  let resizeStartX = 0;
+  let resizeStartWidth = libraryWidth;
+  libraryResize?.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || mobileLibraryMedia.matches) return;
+    event.preventDefault();
+    resizePointerId = event.pointerId;
+    resizeStartX = event.clientX;
+    resizeStartWidth = libraryWidth;
+    studio.classList.add("is-resizing-library");
+    libraryResize.setPointerCapture?.(event.pointerId);
+  });
+  libraryResize?.addEventListener("pointermove", (event) => {
+    if (resizePointerId !== event.pointerId) return;
+    setLibraryWidth(resizeStartWidth + event.clientX - resizeStartX, { save: false });
+  });
+  const finishLibraryResize = (event = null) => {
+    if (resizePointerId === null) return;
+    if (event?.pointerId !== undefined && resizePointerId !== event.pointerId) return;
+    resizePointerId = null;
+    studio.classList.remove("is-resizing-library");
+    persist();
+  };
+  libraryResize?.addEventListener("pointerup", finishLibraryResize);
+  libraryResize?.addEventListener("pointercancel", finishLibraryResize);
+  libraryResize?.addEventListener("lostpointercapture", finishLibraryResize);
+  window.addEventListener("blur", () => finishLibraryResize());
+  libraryResize?.addEventListener("dblclick", () => setLibraryWidth(LIBRARY_WIDTH_DEFAULT));
+  libraryResize?.addEventListener("keydown", (event) => {
+    const step = event.shiftKey ? 32 : 16;
+    let next = null;
+    if (event.key === "ArrowLeft") next = libraryWidth - step;
+    if (event.key === "ArrowRight") next = libraryWidth + step;
+    if (event.key === "Home") next = LIBRARY_WIDTH_MIN;
+    if (event.key === "End") next = LIBRARY_WIDTH_MAX;
+    if (next === null) return;
+    event.preventDefault();
+    setLibraryWidth(next);
   });
 
   studio.addEventListener("click", (event) => {
@@ -219,14 +313,43 @@ export function initStudioShell() {
   });
 
   document.addEventListener("keydown", (event) => {
+    const target = event.target;
+    const typing =
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement ||
+      target?.isContentEditable;
+    if (
+      event.key.toLowerCase() === "f" &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !typing &&
+      (activeView === "studio" || activeView === "network")
+    ) {
+      event.preventDefault();
+      if (activeView === "studio") {
+        setFocusMode(!studio.classList.contains("is-focus-mode"));
+      } else {
+        setNetworkFocusMode(!networkLab?.classList.contains("is-focus-mode"));
+      }
+      return;
+    }
     if (event.key !== "Escape" || event.defaultPrevented) return;
     if (helpDialog?.open) {
+      event.preventDefault();
       closeHelp();
+      return;
+    }
+    if (activeView === "network" && networkLab?.classList.contains("is-focus-mode")) {
+      event.preventDefault();
+      setNetworkFocusMode(false);
       return;
     }
     const studioView = studio.closest(".view");
     if (studioView?.classList.contains("is-active")) {
       if (studio.classList.contains("is-focus-mode")) {
+        event.preventDefault();
         setFocusMode(false);
         return;
       }
@@ -263,13 +386,18 @@ export function initStudioShell() {
 
   if (library) library.id ||= "flowLibrary";
   if (inspector) inspector.id ||= "flowInspector";
+  setLibraryWidth(libraryWidth, { save: false });
   libraryToggle?.setAttribute("aria-expanded", "true");
   setExperience(preferences.experience, { save: false });
   setInspectorCollapsed(Boolean(preferences.inspectorCollapsed), { save: false });
   syncWorkspaceChrome();
   if (mobileLibraryMedia.matches) setLibraryCollapsed(true);
+  if (compactLibraryMedia.matches) setLibraryCollapsed(true);
   if (compactInspectorMedia.matches) setInspectorCollapsed(true, { save: false });
   mobileLibraryMedia.addEventListener?.("change", (event) => {
+    if (event.matches) setLibraryCollapsed(true);
+  });
+  compactLibraryMedia.addEventListener?.("change", (event) => {
     if (event.matches) setLibraryCollapsed(true);
   });
   compactInspectorMedia.addEventListener?.("change", (event) => {
@@ -281,7 +409,9 @@ export function initStudioShell() {
     setExperience,
     setInspectorCollapsed,
     setLibraryCollapsed,
+    setLibraryWidth,
     setFocusMode,
+    setNetworkFocusMode,
     setWorkspaceMaximised,
     refreshLayout,
   };
